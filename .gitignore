@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.toc
+paper/page_check/
+paper/figs/*_preview.png
+.DS_Store

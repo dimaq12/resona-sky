@@ -1,0 +1,284 @@
+\documentclass[twocolumn,tighten]{aastex631}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{microtype}
+
+\newcommand{\phiso}{\Phi_{\rm iso}}
+\newcommand{\mprank}{\mathrm{mp\_rank}_X}
+\newcommand{\zcomb}{z_{\rm comb}}
+\newcommand{\plee}{p_{\rm LEE}}
+\newcommand{\resona}{\texttt{resona}}
+
+\def\today{Preprint}
+
+\shorttitle{Operator Spectroscopy Across Planck, JWST, HST, and IceCube}
+\shortauthors{Sierikov}
+
+\begin{document}
+
+\title{Matrix-Free Operator Spectroscopy of Astronomical Maps and Catalogs: Calibration, Weak-Lensing and Intracluster-Light Validation on JWST SMACS J0723, and a Morphological Rank Audit of Planck PR3 and IceCube IceCat-1}
+
+\author{Dmitry Sierikov}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+We apply a single rotation- and scale-invariant spectral estimator across archival observations from \textit{Planck}, JWST, \textit{Hubble} (HST), \textit{Chandra}, and IceCube. At each sky position or image window we measure the effective rank $\phiso = (\mathrm{Tr}\,C)^2 / \mathrm{Tr}(C^2)$ of a 20-component multi-scale Gaussian-derivative covariance tensor, paired with Marchenko--Pastur effective-rank estimation and rotationally invariant (RIE) eigenvalue shrinkage in the open-source matrix-free library \resona\ (v5.0.4). Following a strict falsification protocol, we first document three coordinate and discretisation traps that caused an earlier naive patch-operator prototype to mistake detector noise and window geometry for astrophysical structure, and verify that the invariant covariance formulation removes all three to numerical precision. Validating the pipeline on the full dual-band JWST NIRCam mosaic of the galaxy cluster SMACS~J0723.3$-$7327, we recover the tangential weak-lensing shear profile across 4,316 PSF-corrected background galaxies at combined $\mathrm{S/N} = 10.71$ ($\chi^2 = 123.7$ for 9~dof) and a Kaiser--Squires dark-matter convergence peak of $11.1\sigma$ ($10.4\sigma$ at the brightest cluster galaxy), with parity-odd curl controls consistent with pure shape noise; within faint $0.5\text{--}3\sigma$ unmasked diffuse pixel bands, the cluster potential well differs from the outskirts in gradient anisotropy at $p = 2.4 \times 10^{-19}$ (F090W) and $p = 2.0 \times 10^{-26}$ (F200W), capturing smooth intracluster light while empty-sky pixels satisfy the Liouville zero-shear null. Dedicated null controls return clean nulls: official IceCube IceCat-1 alert tracks yield 12 pairs within $1^\circ$ versus $10.7 \pm 3.3$ expected under declination-preserving right-ascension scrambles ($p = 0.39$), and \textit{Chandra} 7\,Ms X-ray active galactic nuclei in the Hubble Ultra Deep Field are spectrally indistinguishable from brightness-matched normal galaxies ($\phiso$ $\mathrm{AUC} = 0.56$, $p = 0.36$). Applied to \textit{Planck} PR3 temperature maps, the Eridanus Cold Spot is unremarkable in central depth ($z = +0.17$) yet simultaneously exhibits anomalously low patch spectral rank and unusually high azimuthal symmetry: combining these two statistically orthogonal axes ($\rho = -0.021$) yields $\zcomb = -4.12$, $-4.06$, and $-4.16$ in SMICA, NILC, and Commander, matched by 0, 1, and 0 of 1,598 equal-depth troughs across 1,000 masked and inpainted Gaussian $\Lambda$CDM skies, while a conservative sign-agnostic four-metric Mahalanobis test gives $p = 0.0020\text{--}0.0056$ ($2.5\text{--}2.9\sigma$). Because our synthetic ensemble models stationary cosmic variance and mask inpainting without inhomogeneous scan noise, testing whether these morphological departures persist in full end-to-end \textit{Planck} FFP10 and NPIPE simulations remains an essential open check.
+\end{abstract}
+
+\keywords{Cosmic microwave background radiation (322) --- Weak gravitational lensing (1797) --- Intracluster medium (858) --- Neutrino astronomy (1100) --- Astrostatistics techniques (1886)}
+
+\section{Introduction}\label{sec:intro}
+
+Observational cosmology and extragalactic imaging rely primarily on two families of summary statistics: amplitude moments (one- and two-point correlation functions, angular power spectra, peak counts) and localised linear filter responses (spherical wavelets, needlets, matched aperture rings). While optimal for stationary Gaussian random fields of known profile, linear filters depend explicitly on a chosen template, and naive pixel-space summaries can depend sensitively on grid orientation, photometric calibration, and window boundaries. Local operator spectroscopy poses a complementary, template-free geometric question: \emph{how many statistically independent spatial modes are required to construct the observed field within a local neighbourhood?}
+
+In a stationary Gaussian random field, an extreme temperature excursion or intensity peak arises through the chance constructive interference of many uncorrelated plane waves arriving from independent directions. Away from its immediate extremum, such a fluctuation retains a high effective spectral rank and an irregular, azimuthally asymmetric boundary. Conversely, a coherent physical structure—such as a diffraction spike, a photoionisation front, or a radially symmetric line-of-sight gravitational potential imprint—concentrates local variance into one or two separable modes. Measuring the effective dimensionality and eigenvalue spectrum of a properly constructed local covariance operator should therefore separate coherent low-rank morphology from multi-mode Gaussian interference across widely different wavelength regimes.
+
+Turning that intuition into a reliable astronomical diagnostic requires care. Early numerical experiments in this study demonstrated that treating raw image patches directly as matrices introduces severe discretisation artefacts, while uncleaned public catalog queries can create convincing multiplet excesses out of archival naming aliases. Rather than omitting those false starts, we adopt a strict self-falsification protocol throughout this work: every candidate signal is evaluated against ensembles matched in amplitude, flux, or directional exposure, and every eliminated instrument or catalog artefact is documented alongside the physical measurements that survive. Our objective is strictly methodological and observational. We make no claim of physics beyond $\Lambda$CDM; instead, we establish where rotation-invariant spectral diagnostics recover known astrophysical signals, where they return clean nulls, and what specific instrumental simulations are required to test the morphological outlier we find at the \textit{Planck} Cold Spot.
+
+The paper is organised as follows. Section~\ref{sec:method} defines the multi-scale jet covariance tensor, Marchenko--Pastur and rotationally invariant shrinkage estimators, matrix-free Lanczos evaluation, and look-elsewhere calibration. Section~\ref{sec:calib} demonstrates how coordinate-invariant covariance operators eliminate three severe artefacts of naive patch scans across four optical and infrared cameras. Section~\ref{sec:smacs} validates the pipeline on weak gravitational lensing and diffuse intracluster light in JWST observations of SMACS~J0723.3$-$7327. Section~\ref{sec:cmb} presents the conditioned morphological audit of the \textit{Planck} PR3 Cold Spot and a calibrated all-sky blind scan. Section~\ref{sec:nulls} reports falsification tests on IceCube IceCat-1 neutrino tracks, \textit{Chandra} X-ray active galactic nuclei (AGN), and opposite-hemisphere deep fields. Section~\ref{sec:limits} discusses modelling limitations and open domain tests, and Section~\ref{sec:concl} summarises our conclusions.
+
+\section{Mathematical Formalism and Implementation}\label{sec:method}
+
+\subsection{Multi-Scale Jet-Covariance Effective Rank}
+
+To probe local image geometry without introducing grid-axis bias or unit dependence, we evaluate at each pixel $\mathbf{x}$ of an intensity map $I(\mathbf{x})$ the first- and second-order Gaussian spatial derivatives across four dyadic smoothing scales $s \in \{1.2, 2.4, 4.8, 9.6\}\,\mathrm{px}$:
+\begin{equation}
+\mathbf{j}_s(\mathbf{x}) = \bigl(s\,\partial_x I_s,\; s\,\partial_y I_s,\; s^2\partial_{xx} I_s,\; \sqrt{2}\,s^2\partial_{xy} I_s,\; s^2\partial_{yy} I_s\bigr),
+\end{equation}
+where $I_s = G_s * I$ denotes convolution with an isotropic two-dimensional Gaussian kernel of standard deviation $s$. Under a continuous planar rotation of the image coordinates, the gradient pair $(s\,\partial_x I_s, s\,\partial_y I_s)$ transforms orthogonally in the spin-1 representation, while the scaled Hessian triplet $(s^2\partial_{xx} I_s, \sqrt{2}\,s^2\partial_{xy} I_s, s^2\partial_{yy} I_s)$ transforms orthogonally in the spin-0/spin-2 representation (the $\sqrt{2}$ factor preserving the Frobenius norm of the Hessian tensor). Each five-component scale block is normalised by its local root-mean-square energy within a circular Gaussian aperture of radius $2R$ regularized by the background noise floor, rendering the resulting stacked feature vector $\mathbf{f}(\mathbf{x}) \in \mathbb{R}^{20}$ invariant to affine intensity rescalings $I \mapsto aI + b$ ($a > 0$).
+
+Pooling the outer product of $\mathbf{f}(\mathbf{x})$ over a circular Gaussian window $G_R$ of radius $R = 12\,\mathrm{px}$ defines the $20 \times 20$ local jet covariance matrix and its effective participation rank:
+\begin{equation}
+C(\mathbf{x}) = G_R * \bigl(\mathbf{f}(\mathbf{x})\mathbf{f}(\mathbf{x})^{\!\top}\bigr), \qquad
+\phiso(\mathbf{x}) = \frac{\bigl(\mathrm{Tr}\,C(\mathbf{x})\bigr)^2}{\mathrm{Tr}\bigl(C(\mathbf{x})^2\bigr)}.
+\end{equation}
+Because any spatial rotation acts on $\mathbf{f}$ via a block-orthogonal transformation $Q(\theta) \in \mathrm{O}(20)$, both $\mathrm{Tr}\,C$ and $\mathrm{Tr}(C^2)$ are exact continuous rotation invariants up to discrete pixel interpolation. Geometrically, $\phiso \approx 1$ indicates variance dominated by a single coherent directional mode (such as a sharp filament or diffraction ray), whereas uncorrelated white noise excites multiple derivative channels to yield $\phiso \approx 11$.
+
+\subsection{Patch Covariance Spectra, Marchenko--Pastur Thresholding, and RIE Shrinkage}
+
+For tile-level calibration and degree-scale cosmic microwave background (CMB) patches, we complement $\phiso$ with sample-covariance random-matrix diagnostics. Within a $64 \times 64$ pixel tile, we extract $n$ overlapping $8 \times 8$ Hann-tapered sub-windows (stride 4), forming the centred data matrix $X \in \mathbb{R}^{n \times 64}$ and sample covariance $\hat{C} = X^{\!\top} X / n \in \mathbb{R}^{64 \times 64}$ with ordered eigenvalues $\lambda_1 \ge \dots \ge \lambda_{64}$ and participation ratio $\Phi_1 = (\sum_i \lambda_i)^2 / \sum_i \lambda_i^2$.
+
+In finite samples of aspect ratio $q = p/n$, pure uncorrelated noise spreads sample eigenvalues across the \citet{MarchenkoPastur1967} bulk up to the upper edge $\lambda_+ = \hat{\sigma}^2 (1 + \sqrt{q})^2$, where $\hat{\sigma}^2$ is estimated robustly from the median eigenvalue. Signal modes detached above $\lambda_+$ are denoised via the rotationally invariant estimator (RIE) of \citet{BunBouchaudPotters2017}, which shrinks sample eigenvalues nonlinearly through the empirical Stieltjes transform without altering sample eigenvectors; we report the ratio of RIE-cleaned super-threshold spike energy to bulk noise energy as ``spike/bulk.'' On gnomonic CMB patches we evaluate two pre-specified morphological coordinates: $\mprank$, the centered Marchenko--Pastur effective rank of the rectangular patch matrix $X$ above the \citet{GavishDonoho2014} singular-value noise threshold, and the non-radial energy fraction, defined as the fraction of total patch variance remaining after subtracting the azimuthally averaged radial temperature profile $T(r)$ around the patch centre.
+
+\subsection{Matrix-Free Lanczos Quadrature}
+
+Large linear operators (such as full-mosaic pixel covariance and Gram operators) cannot be materialised densely at $O(N^2)$ memory cost, but their matrix--vector action $\mathbf{v} \mapsto A\mathbf{v}$ is inexpensive. Throughout our pipeline, spectral densities and trace functionals $\mathrm{Tr}\,f(A)$ for large operators are evaluated matrix-free via stochastic Lanczos quadrature \citep{UbaruChenSaad2017} in $O(k\,\mathrm{nnz})$ operations using $k$ Lanczos steps and Gauss--Radau quadrature bounds for error certification, while small $20 \times 20$ and $64 \times 64$ local covariances are diagonalised directly. All algorithms are implemented in the zero-SciPy open-source library \resona\ (v5.0.4; \citealt{ResonaZenodo2026}), accelerated by an optional ISO C99 kernel and GPU dispatch.
+
+\subsection{Rank-Uniformised Look-Elsewhere Calibration}
+
+When scanning $P$ sky patches simultaneously across $S$ distinct test statistics, naive maximization of raw $|z|$-scores across all $(P, S)$ pairs is severely biased toward heavy-tailed statistics: a $\chi^2$-distributed patch-variance score routinely reaches $|z| \approx 9\text{--}10$ in Gaussian skies, masking genuinely rare departures in bounded linear or morphological statistics whose null tails terminate near $4\sigma$. Following standard multi-statistic CMB practice, we apply a rank-uniformised Tippett minimum-$p$ calibration across $N$ end-to-end synthetic skies. For each statistic $s \in \{1, \dots, S\}$, let $M_s = \max_{p \le P} |z_{p,s}|$ denote its sky-wide maximum; its single-statistic look-elsewhere $p$-value is $p_s = (\#\{M_s^{\mathrm{sim}} \ge M_s\} + 1)/(N + 1)$. Evaluating the identical leave-one-out minimum $\min_s p_s^{(j)}$ for every simulated sky $j \in \{1, \dots, N\}$ yields an exact global look-elsewhere probability across both patches and statistics:
+\begin{equation}
+\plee = \frac{\#\bigl\{j : \min_s p_s^{(j)} \le \min_s p_s^{\mathrm{obs}}\bigr\} + 1}{N + 1}.
+\end{equation}
+
+\section{Instrument Traps and Multi-Camera Calibration}\label{sec:calib}
+
+An instructive lesson of this work is how easily a naive operator construction can manufacture plausible-looking false positives. In an initial prototype, we formed local operators by adding raw image pixel intensities directly onto the diagonal of a discrete $10 \times 10$ grid Laplacian, $H = -\Delta_{10 \times 10} + \mathrm{diag}(P)$, or by treating raw $64 \times 64$ image tiles $P$ themselves as non-symmetric operators. Subjecting that prototype to synthetic noise and terrestrial control frames exposed three distinct mathematical artefacts:
+
+\begin{enumerate}
+\item \emph{Degenerate Laplacian plateau.} The bare $10 \times 10$ Neumann/Dirichlet grid Laplacian possesses 41 exact eigenvalue doublets and a nine-fold algebraic degeneracy. Whenever pixel intensities in native physical units (such as $\mathrm{MJy\,sr^{-1}}$ on dark JWST sky) have small numerical amplitude relative to unity, $H$ sits inside a degenerate perturbation plateau where terrestrial smartphone dark frames and deep-space JWST F090W background blocks become statistically indistinguishable under two of four tested block metrics (two-sample Kolmogorov--Smirnov $p = 0.022$ and $0.27$).
+\item \emph{Broken rotational invariance.} Treating a rectangular pixel patch $P$ directly as a linear operator violates spatial isotropy because a $90^\circ$ image rotation maps $P \mapsto J P^{\!\top}$ (with $J$ the exchange matrix), which is not a similarity transformation. Across 120 $64 \times 64$ patches drawn from smartphone, HST/WFC3, and JWST/MIRI exposures, $\mathrm{Tr}(P^2)$ shifts under a $90^\circ$ rotation by a median of $147\%$ (5th--95th percentile range $11\%\text{--}2200\%$).
+\item \emph{Minkowski square-window haloes.} Scanning bright point sources with sliding $64 \times 64$ square tiles stamps the Minkowski sum of each circular stellar core and the square window onto the resulting rank map. Consequently, the fraction of highlighted low-rank boundary normals oriented within $\pm 10^\circ$ of the detector $x/y$ axes reaches $0.655$ in JWST SMACS (and $0.441$ in HUDF, $0.395$ in Cosmic Cliffs) compared with the isotropic expectation $20^\circ / 90^\circ = 0.222$ (Figure~\ref{fig:ladder}c).
+\end{enumerate}
+
+\begin{deluxetable}{lccc}
+\tabletypesize{\small}
+\tablecaption{Tile-covariance calibration ladder (medians across 300 $64 \times 64$ tiles per scene).\label{tab:ladder}}
+\tablehead{\colhead{Instrument / Scene} & \colhead{$\Phi_1$} & \colhead{Spike/Bulk} & \colhead{Weyl $\alpha$}}
+\startdata
+Synthetic white noise (Gauss/Poisson) & 19.4 & 8.9--9.0 & 2.7--2.8 \\
+Smartphone night sky (3 frames) & 15.9 & 12.5--12.7 & 3.00 \\
+JWST NIRCam SMACS F090W (sky) & 15.1 & 12.7 & 2.96 \\
+HST WFC3 HUDF F160W & 4.6 & 31 & 3.21 \\
+JWST MIRI Cosmic Cliffs F770W & 2.7 & 2364 & 3.37 \\
+\enddata
+\tablecomments{Here $\Phi_1$ is the 64-dimensional sub-patch covariance participation ratio, ``Spike/Bulk'' is the RIE-denoised super-threshold to Marchenko--Pastur bulk energy ratio, and Weyl $\alpha$ is the projective power-law decay exponent of ordered eigenvalues.}
+\end{deluxetable}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figs/fig1_invariance_ladder.pdf}
+\caption{Instrument calibration and symmetry verification. (a)~Participation ratio $\Phi_1$ of $64 \times 64$ Hann-tapered tile covariances (boxes show interquartile ranges; whiskers span 5th--95th percentiles) and median RIE spike-to-bulk energy ratio (orange diamonds, right axis) across the five-scene calibration ladder. (b)~Azimuthal Fourier harmonic power of $\log E_{\rm iso}(\theta)$ around bright stars, cleanly separating the six-fold primary-mirror diffraction symmetry of JWST/NIRCam ($m = 6$: $0.45$) from the four-vane secondary-mirror spider of HST/WFC3 ($m = 4$: $0.27$). (c)~Fraction of low-rank boundary normals aligned within $\pm 10^\circ$ of the detector axes for a sliding $64 \times 64$ square-tile scan (grey) versus the continuous circular-window $\phiso$ estimator (green); the horizontal dashed line marks the exact isotropic expectation $0.222$.\label{fig:ladder}}
+\end{figure*}
+
+Transitioning to our normalised covariance diagnostics eliminates all three pathologies simultaneously. On RIE-cleaned tile covariances, discrete $90^\circ$ rotations and arbitrary affine intensity rescalings ($I \mapsto 37I + 5$) hold invariant to median relative errors of $4 \times 10^{-12}$ and $3 \times 10^{-12}$, respectively. For the continuous pixel-level jet rank $\phiso$, rotating a $700 \times 700\,\mathrm{px}$ SMACS subfield by $30^\circ$ and $45^\circ$ via bicubic interpolation and rotating back yields pixel-wise $\log\phiso$ correlations of $r = 0.996$ and $0.995$ ($0.2\%$ median relative shift), while the axis-aligned boundary fraction drops from $0.655$ to $0.214$ ($0.150$ in HUDF, $0.219$ in Cosmic Cliffs), matching the isotropic $0.222$ baseline (Figure~\ref{fig:ladder}c).
+
+Table~\ref{tab:ladder} and Figure~\ref{fig:ladder}a display the calibrated five-step scene ladder across 300 tiles per instrument. Synthetic Gaussian and Poisson white noise occupy the high-rank floor ($\Phi_1 = 19.4$, spike/bulk $\approx 9\times$). Handheld nighttime smartphone exposures ($\Phi_1 = 15.9$) and blank-sky tiles of JWST/NIRCam F090W ($\Phi_1 = 15.1$) sit slightly below white noise because Bayer demosaicing/JPEG compression and Drizzle pixel resampling introduce short-range spatial correlations of comparable rank. Crowded high-redshift galaxy fields in the HST/WFC3 Hubble Ultra Deep Field drop sharply to $\Phi_1 = 4.6$ (separating from smartphone controls at $\mathrm{AUC} = 0.98$), while coherent polycyclic aromatic hydrocarbon (PAH) ionisation ridges in JWST/MIRI F770W observations of NGC~3324 (``Cosmic Cliffs'') collapse local covariance to $\Phi_1 = 2.7$ with a $2364\times$ RIE spike-to-bulk excess ($\mathrm{AUC} = 1.00$). Around bright stars, azimuthal harmonic decomposition of the jet energy $\log E_{\rm iso}(\theta)$ automatically distinguishes the hexagonal six-mirror diffraction pattern of JWST/NIRCam ($m = 6$ harmonic fraction $0.45$) from the four-vane secondary spider of HST/WFC3 ($m = 4$ fraction $0.27$; Figure~\ref{fig:ladder}b).
+
+To understand why only a subset of luminous objects produce extended low-rank ``haloes,'' we compiled a census of the 200 brightest detections in each of SMACS, HUDF, and Cosmic Cliffs (600 sources total) and cross-matched them against SIMBAD, NED (which catalogs 19,761 objects inside the HUDF footprint), \textit{Gaia}~DR3, 2MASS, and AllWISE within radii calibrated to keep the false-association rate below $10\%$. Of the 600 sources, 404 match cataloged astronomical counterparts, and 574 enter a cross-validated logistic model predicting low-rank halo formation. Total flux is the leading trigger, but among equally luminous detections ($\gtrsim 100\sigma$), morphological symmetry governs the spectral rank: elongated edge-on disks, gravitational arcs, asymmetric cores, and diffraction-spiked stars channel gradient energy into a single dominant mode ($\lambda_1 / \lambda_2 \approx 3.0\text{--}4.4$, $\Phi_1 \approx 2$), whereas smooth, round elliptical galaxies excite orthogonal $\partial_x$ and $\partial_y$ modes equally ($\lambda_1 / \lambda_2 \approx 1.3\text{--}2.2$, $\Phi_1 \approx 3.1\text{--}3.7$).
+
+\section{Validation on a Known Gravitational Lens: \texorpdfstring{SMACS J0723.3$-$7327}{SMACS J0723.3-7327}}\label{sec:smacs}
+
+\subsection{Full-Mosaic Weak-Lensing Reconstruction}
+
+Before applying spectral diagnostics to debated sky anomalies, we verify that our pipeline recovers a well-characterised gravitational-lensing mass distribution and respects null conservation laws. On a single $75''$ central cutout of SMACS~J0723.3$-$7327 ($z = 0.391$) analysed without point-spread-function (PSF) ellipticity subtraction or colour selection, intrinsic galaxy shape dispersion ($\sigma_e \approx 0.4$) and concentric intracluster isophotes completely obscure the weak-lensing shear across 24 tested filter and threshold combinations ($|z| \le 2.1$).
+
+Stepping out to the full MAST Level-3 dual-band NIRCam mosaics in F200W and F090W ($10{,}277 \times 4{,}762\,\mathrm{px}$, co-registered to $1.1 \times 10^{-6}\,\mathrm{px}$ on a $0.031''\,\mathrm{px}^{-1}$ grid) provides the angular leverage and stellar reference sample needed for a clean measurement. From 8,044 source detections and 6,723 converged \citet{BernsteinJarvis2002} adaptive-moment shapes, we fit and subtract a spatially varying second-order polynomial PSF ellipticity model across 210 unsaturated stars (reducing residual stellar ellipticity rms to $0.039$) and remove 400 cluster red-sequence members via $\mathrm{F090W} - \mathrm{F200W}$ colour--magnitude selection. This yields a clean catalog of 4,316 background galaxies ($377\,\mathrm{arcmin}^{-2}$, per-component rms ellipticity $\sigma_e = 0.41$, shear responsivity $\mathcal{R} = 1 - \sigma_e^2 = 0.83$).
+
+\begin{deluxetable*}{llll}
+\tablecaption{Weak-lensing convergence, shear, and diffuse intracluster-light measurements in SMACS~J0723.3$-$7327.\label{tab:smacs}}
+\tablehead{\colhead{Observable / Reconstruction} & \colhead{Cluster Signal} & \colhead{Null / Systematic Control} & \colhead{Tracer}}
+\startdata
+Tangential shear $\gamma_t(R)$, $10''$--$200''$ (9 bins) & $\mathrm{S/N} = 10.71$ ($\chi^2 = 123.7 / 9\,\mathrm{dof}$) & Cross shear $\gamma_\times$: $\chi^2 = 10.59 / 9\,\mathrm{dof}$ ($p = 0.31$) & Catalog \\
+Aperture shear, $20''$--$100''$ & $\mathrm{S/N} = 9.98$ ($z = +9.8$) & 174 random mosaic centres: $-1.26 \pm 1.15$ & Catalog \\
+Kaiser--Squires $\kappa_E$ ($12''$ smoothing) & $8.5\sigma$ at BCG, $9.2\sigma$ peak & Curl $\kappa_B$ rms $1.12$, $\max |\kappa_B| = 3.0$ & Catalog \\
+Kaiser--Squires $\kappa_E$ ($20''$ smoothing) & $10.4\sigma$ at BCG, $11.1\sigma$ peak & Curl $\kappa_B$ rms $1.34$, $\max |\kappa_B| = 3.2$ & Catalog \\
+Kaiser--Squires $\kappa_E$ ($30''$ smoothing) & $10.6\sigma$ at BCG, $11.0\sigma$ peak & Curl $\kappa_B$ rms $1.68$, $\max |\kappa_B| = 4.3$ & Catalog \\
+Cross-band pixel tensor $J_\times$ ($12'' / 20'' / 30''$) & $r(\kappa_E) = 0.79 / 0.90 / 0.93$ & Curl B-mode $r(\kappa_E) = -0.29 / -0.50 / -0.65$ & Pixels \\
+Diffuse light, F090W ($0.5$--$1.5\sigma$ band) & $\phiso$: $p = 3.4 \times 10^{-14}$; $a$: $p = 2.4 \times 10^{-19}$ & Pure sky ($-1$ to $0.5\sigma$): $\gamma_t$ $z = +0.59$ ($p = 0.52$) & Pixels \\
+Diffuse light, F090W ($1.5$--$3\sigma$ band) & $\phiso$: $p = 4.4 \times 10^{-16}$; $a$: $p = 5.0 \times 10^{-14}$ & \nodata & Pixels \\
+Diffuse light, F200W ($0.5$--$1.5\sigma$ band) & $\phiso$: $p = 6.1 \times 10^{-3}$; $a$: $p = 1.0 \times 10^{-11}$ & Pure sky ($-1$ to $0.5\sigma$): $\gamma_t$ $z = -0.53$ ($p = 0.58$) & Pixels \\
+Diffuse light, F200W ($1.5$--$3\sigma$ band) & $\phiso$: $p = 1.7 \times 10^{-12}$; $a$: $p = 2.0 \times 10^{-26}$ & \nodata & Pixels \\
+\enddata
+\tablecomments{Diffuse-light rows compare equal-intensity pixels inside the central cluster potential well against mosaic outskirts after masking all stars, six-ray diffraction corridors out to $1{,}100\,\mathrm{px}$, and galaxy cores $> 6\sigma$ (two-sided Mann--Whitney tests on $32 \times 32\,\mathrm{px}$ block means; $a$ denotes local gradient anisotropy). ``Pure sky'' denotes unmasked $-1$ to $0.5\sigma$ background pixels tested against 60 random mosaic centres.}
+\end{deluxetable*}
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figs/fig2_smacs_lensing_icl.pdf}
+\caption{Gravitational-lensing and diffuse intracluster-light validation on JWST SMACS~J0723.3$-$7327. (a)~Kaiser--Squires E-mode convergence significance contours ($\kappa_E$ at $2, 4, 6, 8, 10\sigma$ in solid blue; $-2, -4\sigma$ in dashed orange; $20''$ Gaussian smoothing) overlaid on the full NIRCam F200W mosaic; the gold cross marks the BCG ($10.4\sigma$ at BCG, $11.1\sigma$ peak). (b)~Corresponding parity-odd curl control map $\kappa_B$ ($\mathrm{rms} = 1.34$). (c)~Azimuthally averaged reduced tangential shear $\gamma_t(R)$ (blue circles) and $45^\circ$-rotated cross shear $\gamma_\times(R)$ (grey squares) across 4,316 background galaxies, with $1\sigma$ uncertainties from 1,000 random galaxy-orientation realisations. (d)~Local gradient anisotropy $a$ of masked pixel bands inside the cluster potential well (filled circles) versus mosaic outskirts (open circles), showing agreement on empty sky ($-1$ to $0.5\sigma$) and highly significant isotropisation across $0.5\text{--}3\sigma$ intracluster light. (e)~Mean tangential and cross ellipticities of 76 cataloged strong-lensing multiple images measured within fixed small apertures.\label{fig:smacs}}
+\end{figure*}
+
+Centred on the brightest cluster galaxy (BCG), the reduced tangential shear $\gamma_t(R)$ is positive in all nine logarithmic radial bins spanning $10'' \le R \le 200''$ (Figure~\ref{fig:smacs}c), yielding a combined detection significance of $\mathrm{S/N} = 10.71$ ($\chi^2 = 123.7$ on 9~dof, $p = 2 \times 10^{-22}$), whereas the $45^\circ$-rotated curl component $\gamma_\times(R)$ is statistically indistinguishable from zero ($\chi^2 = 10.59$ on 9~dof, $p = 0.31$). Within a $20''\text{--}100''$ annulus, the aperture shear significance of $9.98$ stands $z = +9.8\sigma$ above 174 random mosaic centres ($-1.26 \pm 1.15$). Performing a Fourier-space \citet{KaiserSquires1993} inversion, $\tilde{\kappa}(\boldsymbol{\ell}) = [(\ell_x^2 - \ell_y^2)\tilde{\gamma}_1 + 2\ell_x\ell_y\tilde{\gamma}_2]/(\ell_x^2 + \ell_y^2)$, on $4''$ cells reconstructs the dark-matter E-mode convergence peak at $11.1\sigma$ ($8.9''$ from the BCG) and $10.4\sigma$ directly on the BCG under $20''$ Gaussian smoothing, while the B-mode noise map $\kappa_B$ exhibits unit-variance Gaussian fluctuations ($\mathrm{rms} = 1.34$, $\max|\kappa_B| = 3.2$; Table~\ref{tab:smacs} and Figure~\ref{fig:smacs}a,b). Both the mass-peak morphology and significance closely match the dedicated weak-lensing study of \citet{Finner2023}, who obtained a $12.2\sigma$ peak detection on the same cluster.
+
+We also evaluated an experimental catalog-free pixel observable: cross-correlating spatial image gradients between F090W and F200W ($J_\times$) so uncorrelated detector read noise cancels in expectation. Inverted via the same Kaiser--Squires kernel, $J_\times$ correlates strongly with the galaxy-derived $\kappa_E$ map ($r = 0.79$, $0.90$, and $0.93$ at $12''$, $20''$, and $30''$ smoothing; $z = +4.28$, $+3.11$, and $+2.38$ against randomly rotated galaxy catalogues). However, its curl channel also exhibits a non-zero correlation ($r = -0.29$ at $12''$, growing to $-0.65$ at $30''$), indicating leakage from unmasked outer stellar diffraction wings and the NIRCam inter-module gap; we therefore regard $J_\times$ solely as secondary corroboration.
+
+\subsection{Liouville Null on Empty Sky and Diffuse Intracluster Light}
+
+By Liouville's theorem, gravitational lensing conserves surface brightness and therefore cannot shear featureless blank sky; lensing shear is observable only through spatial intensity gradients. After aggressively masking all stars, six-ray JWST diffraction corridors out to $1{,}100\,\mathrm{px}$, and all galaxy cores above $6\sigma$, pure background sky pixels in the $-1$ to $0.5\sigma$ intensity band show zero tangential alignment around the cluster ($z = +0.59$ in F090W, $z = -0.53$ in F200W against 60 random centres; both $p > 0.5$).
+
+In contrast, within the faint $0.5\text{--}1.5\sigma$ and $1.5\text{--}3\sigma$ diffuse pixel bands, equal-brightness pixels inside the central cluster potential well exhibit systematically higher effective rank $\phiso$ and lower local gradient anisotropy $a$ than matching-intensity pixels in the mosaic outskirts ($p = 2.4 \times 10^{-19}$ in F090W and $p = 2.0 \times 10^{-26}$ in F200W across $32 \times 32\,\mathrm{px}$ block averages; Table~\ref{tab:smacs} and Figure~\ref{fig:smacs}d). Rather than gravitational shear, our invariant texture metrics are detecting the smooth, nearly isotropic diffuse intracluster light (ICL) component mapped photometrically in the same JWST observations by \citet{MontesTrujillo2022}.
+
+\subsection{Fixed-Aperture Strong-Lensing Arc Check}
+
+Finally, we measured second moments within small fixed circular apertures ($r \le 8\,\mathrm{px}$ in F090W, $r \le 4\,\mathrm{px}$ in F200W) at the positions of 76 spectroscopic multiple images compiled by \citet{Caminha2022} and \citet{Mahler2023}. Averaged naively about either the BCG or the arc-system centroid, fixed-aperture tangential ellipticity is consistent with zero ($p = 0.54\text{--}0.73$; Figure~\ref{fig:smacs}e). Visual inspection confirms why: small circular windows clip extended giant arcs, while fold and cusp multiple-image pairs align locally along the elongated cluster+BCG quadrupole critical curve rather than concentric circles around a single point.
+
+\section{Planck PR3 Audit: The Cold Spot and Calibrated Blind Scan}\label{sec:cmb}
+
+\subsection{Maps, Mask Inpainting, and Synthetic \texorpdfstring{$\Lambda$CDM}{LCDM} Ensemble}
+
+We analyse the official \textit{Planck} PR3 component-separated SMICA (no-SZ), NILC, and Commander temperature maps \citep{PlanckIV2020} alongside the HFI 100, 143, and 217\,GHz channel maps \citep{PlanckIII2020}, degraded and smoothed to a common $1^\circ$ FWHM Gaussian beam on a HEALPix $N_{\rm side} = 256$ grid ($\ell_{\max} = 600$; \citealt{Gorski2005}) under the \textit{Planck} common Galactic and point-source mask ($f_{\rm sky} \approx 0.78$). Masked pixels are filled by 500 iterations of diffusive harmonic neighbour inpainting prior to spherical-harmonic transform so sharp mask boundaries do not ring in local patch operators.
+
+To construct a matched stationary Gaussian null ensemble, we generate 1,000 full-sky realisations from a hybrid angular power spectrum combining the inpainted SMICA $C_\ell$ at $\ell < 50$ with the full-sky SMICA $C_\ell$ at $\ell \ge 50$ (which matches the $f_{\rm sky}$-debiased pseudo-$C_\ell$ spectrum to a median precision of $6\%$ across $\ell = 2\text{--}200$), and pass every simulated sky through the exact same $1^\circ$ beam, Galactic mask, and 500-iteration diffusive inpainting pipeline as the flight data. We exclude the \textit{WMAP} 9-year ILC map from this ensemble because applying an additional $1^\circ$ smoothing kernel to \textit{WMAP}'s pre-smoothed $1^\circ$ map alters its effective small-scale cutoff relative to the SMICA-calibrated simulations.
+
+\subsection{Conditioned Morphological Audit of the Cold Spot}
+
+The Eridanus Cold Spot at $(l, b) = (209^\circ, -57^\circ)$ \citep{Vielva2004,Cruz2005} has a mean central temperature $T_5 = -106.2\,\mu\mathrm{K}$ within a $5^\circ$ disc. Compared against the single deepest global minimum outside the mask in each of our 1,000 simulated $\Lambda$CDM skies (Set~1, $n = 1{,}000$), its raw temperature depth is completely unremarkable ($z = +0.17$). To separate intrinsic spatial geometry from amplitude selection, we extract a depth-conditioned null ensemble comprising all 1,598 local troughs across the 1,000 simulated skies whose central depth falls within $T_5 \in [-118.2, -94.2]\,\mu\mathrm{K}$ ($\pm 12\,\mu\mathrm{K}$ around the observed spot; Set~2, $n = 1{,}598$).
+
+\begin{deluxetable*}{lcccccc}
+\tablecaption{Morphological rank and symmetry audit of the \textit{Planck} PR3 Cold Spot against depth-matched (Set~2) and global-minimum (Set~1) $\Lambda$CDM troughs.\label{tab:cmb}}
+\tablehead{\colhead{Pipeline and Null Ensemble} & \colhead{$z_{\rm rank}$} & \colhead{$z_{\rm shape}$} & \colhead{$\zcomb$} & \colhead{Sims $\le$ Obs} & \colhead{Empirical $p$ (Joint)} & \colhead{4-Metric Mahalanobis $p$}}
+\startdata
+SMICA, Set~2 ($n = 1{,}598$) & $-3.16$ & $-2.61$ & $-4.12$ & $0 / 1{,}598$ & $< 6.3 \times 10^{-4}$ & $0.0056$ ($8 / 1{,}598$) \\
+NILC, Set~2 ($n = 1{,}598$) & $-3.10$ & $-2.58$ & $-4.06$ & $1 / 1{,}598$ & $1.25 \times 10^{-3}$ & $0.0056$ ($8 / 1{,}598$) \\
+Commander, Set~2 ($n = 1{,}598$) & $-3.17$ & $-2.65$ & $-4.16$ & $0 / 1{,}598$ & $< 6.3 \times 10^{-4}$ & $0.0056$ ($8 / 1{,}598$) \\
+SMICA, Set~1 ($n = 1{,}000$) & $-3.36$ & $-2.23$ & $-3.96$ & $0 / 1{,}000$ & $< 1.0 \times 10^{-3}$ & $0.0030$ ($2 / 1{,}000$) \\
+NILC, Set~1 ($n = 1{,}000$) & $-3.29$ & $-2.20$ & $-3.89$ & $1 / 1{,}000$ & $2.0 \times 10^{-3}$ & $0.0050$ ($4 / 1{,}000$) \\
+Commander, Set~1 ($n = 1{,}000$) & $-3.37$ & $-2.27$ & $-4.00$ & $0 / 1{,}000$ & $< 1.0 \times 10^{-3}$ & $0.0020$ ($1 / 1{,}000$) \\
+\enddata
+\tablecomments{Empirical tail probabilities follow the unbiased estimator $p = (k + 1)/(N + 1)$ for $k$ simulated troughs at least as extreme as observed. Across Set~2, $z_{\rm rank}$ and $z_{\rm shape}$ have sample correlation $\rho = -0.021$ (Set~1: $\rho = -0.005$).}
+\end{deluxetable*}
+
+Across Set~2, simulated Gaussian troughs of identical depth exhibit high effective matrix rank ($\mprank = 2.630 \pm 0.049$) and ragged, asymmetric surrounding rims (non-radial variance fraction $0.790 \pm 0.067$). Crucially, spectral rank and azimuthal asymmetry are statistically orthogonal across random Gaussian troughs ($\rho = -0.021$ in Set~2; $\rho = -0.005$ in Set~1). In all three \textit{Planck} component-separation pipelines, the real Cold Spot departs simultaneously along both orthogonal axes: its patch matrix has unusually low spectral rank ($\mprank = 2.474\text{--}2.478$, $z_{\rm rank} = -3.10$ to $-3.17$) and an unusually circular profile (non-radial fraction $0.612\text{--}0.617$, $z_{\rm shape} = -2.58$ to $-2.65$; Figure~\ref{fig:cmb}c). Combining the two standardised scores with their empirical correlation,
+\begin{equation}
+\zcomb = \frac{z_{\rm rank} + z_{\rm shape}}{\sqrt{2 + 2\rho}},
+\end{equation}
+gives $\zcomb = -4.12$ (SMICA), $-4.06$ (NILC), and $-4.16$ (Commander), whereas the most extreme trough among all 1,598 depth-matched Gaussian realisations reaches $-4.06$ (Figure~\ref{fig:cmb}d and Table~\ref{tab:cmb}). Empirically, 0 of 1,598 Set~2 troughs reach the SMICA or Commander values ($p < 6.3 \times 10^{-4}$, or $> 3.2\sigma$ purely empirically without Gaussian tail extrapolation) and 1 of 1,598 reaches NILC; against the 1,000 deepest sky minima (Set~1), the empirical counts are likewise 0, 1, and 0 of 1,000.
+
+Because $\mprank$ and non-radial fraction were examined alongside two companion patch metrics (64-dimensional sub-patch participation ratio PR64 and core $\phiso$), we also evaluate a conservative, sign-agnostic four-metric Mahalanobis distance $D^2$ across all four observables simultaneously with zero post-hoc sign or subset selection. This yields $D^2 = 19.7\text{--}20.9$ with empirical $p = 0.0056$ ($8 / 1{,}598$) in Set~2 and $D^2 = 18.8\text{--}19.9$ with $p = 0.0020\text{--}0.0050$ ($1\text{--}4 / 1{,}000$) in Set~1, corresponding to one-sided $2.5\text{--}2.9\sigma$. Mathematically, any single radially symmetric line-of-sight temperature imprint $T(r)$—such as an integrated Sachs--Wolfe (ISW) profile from a foreground void \citep{InoueSilk2006,Szapudi2015}—concentrates patch variance into one or two separable radial modes while preserving azimuthal circularity, although spectroscopic surveys indicate that the known Eridanus supervoid is too shallow under standard $\Lambda$CDM to explain the full temperature decrement \citep{Mackenzie2017}.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figs/fig3_cmb_coldspot_joint.pdf}
+\caption{Morphological rank and azimuthal symmetry of the \textit{Planck} PR3 Cold Spot. (a)~Gnomonic $40^\circ \times 40^\circ$ projection of SMICA $\Delta T$ and (b)~multi-scale jet effective rank $\phiso$ centred on $(l, b) = (209^\circ, -57^\circ)$; dashed circles mark the $5^\circ$ core. (c)~Joint distribution of patch spectral rank ($\mprank$) versus non-radial energy fraction across 1,598 equal-depth Gaussian $\Lambda$CDM troughs (Set~2, grey points, $\rho = -0.021$), showing SMICA, NILC, and Commander isolated in the low-rank, azimuthally symmetric corner. (d)~Histogram of the combined orthogonal score $\zcomb$ across Set~2, compared against the three \textit{Planck} pipelines. (e, f)~Amplitude-conditioned scatter of $\mprank$ and non-radial fraction versus central depth $T_5$ across 1,000 global sky minima (Set~1, grey) and 1,598 depth-matched troughs (Set~2, sky blue).\label{fig:cmb}}
+\end{figure*}
+
+\subsection{Calibrated All-Sky Blind Scan and Multi-Frequency Audit}
+
+We next tile the unmasked extragalactic sky ($|b| \ge 30^\circ$) into 95 $20^\circ \times 20^\circ$ patches and evaluate seven summary statistics per patch ($\phiso$, temperature variance, PR64, $\mprank$, 64-mode Weyl exponent $\alpha_{64}$, and matched ring filters $M_{\rm ring}$ at $2^\circ$ and $5^\circ$ radii). As anticipated in Section~\ref{sec:method}, raw $|z|$ pooling is dominated by the $\chi^2$-skewed variance tail, which reaches $\max|z| = 9.9$ in Gaussian simulations whereas the bounded $2^\circ$ ring filter never exceeds $4.1$.
+
+\begin{deluxetable*}{lccc}
+\tablecaption{Leading extragalactic features from the rank-calibrated 95-patch $\times$ 7-statistic blind CMB scan.\label{tab:blind}}
+\tablehead{\colhead{Sky Patch $(l, b)$ and Statistic} & \colhead{Peak $z$ (SMICA / NILC / Commander)} & \colhead{Single-Statistic $p_{\rm single}$} & \colhead{7-Statistic $\plee$}}
+\startdata
+$(45.0^\circ, -30.0^\circ)$, $2^\circ$ ring filter $M_{\rm ring}$ & $+3.92$ / $+3.91$ / $+3.96$ & $0.0050$ & $0.034$ \\
+$(195.0^\circ, -54.3^\circ)$, patch variance & $+5.46$ / $+5.46$ / $+5.53$ & $0.027\text{--}0.030$ & $0.165\text{--}0.183$ \\
+$(22.5^\circ, -66.4^\circ)$, jet effective rank $\phiso$ & $-3.37$ / $-3.54$ / $-3.39$ & $0.085\text{--}0.128$ & $0.441\text{--}0.590$ \\
+$(105.0^\circ, -54.3^\circ)$, Weyl exponent $\alpha_{64}$ & $-2.93$ / $-2.88$ / $-3.27$ & $0.097\text{--}0.297$ & $0.489\text{--}0.891$ \\
+\enddata
+\tablecomments{Here $p_{\rm single}$ corrects for the look-elsewhere effect across all 95 extragalactic patches for a single statistic, while $\plee$ additionally calibrates across all seven statistics via Equation~(2).}
+\end{deluxetable*}
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{figs/fig4_cmb_blind_ring.pdf}
+\caption{Multi-frequency forensic cut of the $20^\circ \times 20^\circ$ region around $(l, b) = (45^\circ, -30^\circ)$ across the three \textit{Planck} PR3 component-separated maps (top row), HFI 100, 143, and 217\,GHz channels (middle row), and median-subtracted channel differences (bottom row; colour bars in $\mu\mathrm{K}$). Dotted circles mark the $2^\circ$ ring radius, with the matched-ring response $M_{\rm ring}$ printed above each panel.\label{fig:freq}}
+\end{figure}
+
+Under rank-uniformised Tippett calibration (Table~\ref{tab:blind}), the leading all-sky feature is a compact $2^\circ$ warm ring centred near $(l, b) = (45^\circ, -30^\circ)$, registering $z = +3.92$, $+3.91$, and $+3.96$ across SMICA, NILC, and Commander ($p_{\rm single} = 0.0050$; seven-statistic global $\plee = 0.034$, or $0.028$ under strict inequality). If one instead ranks sky realisations by uncalibrated raw $\max|z|$, the global p-value shifts to $0.038\text{--}0.044$ driven by high variance adjacent to the Cold Spot at $(195^\circ, -54^\circ)$, and the $(45^\circ, -30^\circ)$ ring alone becomes unremarkable ($0.37\text{--}0.39$); at a two-sided equivalent of $2.1\sigma$, we treat $(45^\circ, -30^\circ)$ strictly as a marginal candidate rather than a detection. Multi-frequency inspection nevertheless confirms that the feature is genuinely achromatic CMB structure rather than foreground contamination: $M_{\rm ring}$ agrees within $3\%$ across SMICA, NILC, Commander, HFI~100\,GHz, and HFI~143\,GHz ($0.417\text{--}0.436$), dilutes only at 217\,GHz ($0.327$) where thermal dust rises, and drops to small negative residuals ($-0.13$ to $-0.16$) in $143 - 100\,\mathrm{GHz}$, $217 - 143\,\mathrm{GHz}$, and $\mathrm{SMICA} - \mathrm{Commander}$ difference maps consistent with undeconvolved channel beam differences (Figure~\ref{fig:freq}). Thirty hemispherical power and rank comparisons across the Galactic, ecliptic, and $(221^\circ, -20^\circ)$ dipole-modulation axes all lie within $|z| \le 2.2$.
+
+\section{Falsification Suite and Null Controls}\label{sec:nulls}
+
+A discovery pipeline is only as credible as its ability to return clean nulls on isotropic or flux-matched control samples. We therefore subject the identical estimators to three independent falsification tests across high-energy neutrino astronomy and extragalactic imaging.
+
+\subsection{IceCube Alert Catalog Forensics (SIMBAD vs.\ IceCat-1)}
+
+High-energy astrophysical neutrino alerts provide a stringent test against catalog-induced false positives. An initial query of SIMBAD for IceCube neutrino positions returned 33 event pairs separated by $< 1^\circ$. Cross-auditing each pair revealed that 16 of those 33 pairs merely linked legacy bare-date or HESE/EHE designations to modern alert identifiers for the exact same physical neutrino, while three same-day alert pairs (IceCube-140122A/B, 150812A/B, and 220405A/B) had been assigned nearly identical coordinates in SIMBAD despite lying $127^\circ$, $26^\circ$, and $152^\circ$ apart in the official IceCube release. Removing 10 obvious same-day duplicate names ($n = 333$) still left an apparent excess of 20 pairs within $1^\circ$ versus $9.4 \pm 3.0$ expected ($p = 0.002$), while exact coordinate collisions rendered the spherical Gram matrix nearly singular and caused naive $q = 1$ RIE shrinkage to diverge.
+
+\begin{figure*}
+\centering
+\includegraphics[width=\textwidth]{figs/fig5_null_controls.pdf}
+\caption{Falsification controls across IceCube, \textit{Chandra}, HST, and JWST. (a)~Standardised $z$-scores against 1,000 declination-preserving right-ascension scrambles for IceCat-1 angular pair counts, $90\%$ error-contour overlaps, and \textit{Fermi}-LAT 4FGL blazar associations across all 348 tracks, 126 Gold alerts, and 113 $\mathrm{SIGNAL} \ge 0.5$ alerts; shaded band marks $\pm 2\sigma$. (b)~Equatorial Mollweide sky distribution of IceCat-1 Gold and Bronze tracks overlaid on 2,569 4FGL blazars/AGN. (c)~Receiver-operating-characteristic AUC values across 10 spectral and morphological metrics comparing 29 \textit{Chandra} 7\,Ms X-ray AGN in HUDF against 87 brightness-matched normal galaxies, with two-sided Mann--Whitney $p$-values. (d)~Median $\phiso$ versus Weyl decay exponent $\alpha$ (with interquartile error bars) across five space-telescope fields, showing opposite-hemisphere extragalactic agreement between CEERS ($b = +59.4^\circ$) and HUDF ($b = -54.4^\circ$).\label{fig:nulls}}
+\end{figure*}
+
+Switching to the authoritative IceCube Alert Catalog (IceCat-1; \citealt{IceCat1}) of 348 Gold and Bronze track alerts eliminates the spurious clustering entirely (Table~\ref{tab:nulls} and Figure~\ref{fig:nulls}a,b): we observe 12 pairs within $1^\circ$ versus $10.7 \pm 3.3$ expected across 1,000 declination-preserving right-ascension scrambles ($z = +0.39$, one-sided $p = 0.39$), and 0 pairs among the 126 Gold alerts ($1.5 \pm 1.2$ expected). Pairwise overlaps of $90\%$ containment ellipses ($200$ observed vs.\ $180.4 \pm 13.3$, $p = 0.09$) and spatial coincidences with 2,569 \textit{Fermi}-LAT 4FGL blazars and AGN \citep{Abdollahi2020} ($130$ vs.\ $141.5 \pm 7.0$, $p = 0.95$) are likewise consistent with an isotropic arrival distribution ($|z| \le 1.8$ across all pair, overlap, and blazar tests), and regularising the spherical Gram resolvent $G + \varepsilon I$ at effective aspect ratio $q = d_{\rm eff}/N < 1$ restores stable RIE shrinkage ($\xi_1 = 3.51$).
+
+\subsection{Chandra \texorpdfstring{7\,Ms}{7 Ms} X-Ray AGN and Deep-Field Isotropy}
+
+Two extragalactic imaging controls complete our falsification suite. First, within the HST HUDF footprint, 49 X-ray sources from the \textit{Chandra} Deep Field-South 7\,Ms catalog \citep{Luo2017} appear in SIMBAD, of which 29 match detected near-infrared counterparts within $0.7''$. Pairing each X-ray AGN with the three closest normal HUDF galaxies in peak brightness (87 controls) removes flux-selection bias completely: median $\phiso$ is $8.37$ for the AGN versus $8.00$ for the controls ($\mathrm{AUC} = 0.56$, two-sided Mann--Whitney $p = 0.36$), and across all 10 spectral and morphological metrics $\mathrm{AUC}$ spans $0.42\text{--}0.59$ ($p = 0.16\text{--}0.88$; Figure~\ref{fig:nulls}c). Second, comparing deep extragalactic fields in opposite Galactic hemispheres shows near-identical background statistics between JWST CEERS ($b = +59.4^\circ$; median $\phiso = 8.26$, Weyl $\alpha = 3.23$) and HST HUDF ($b = -54.4^\circ$; $\phiso = 8.54$, $\alpha = 3.27$), confirming that spectral rank tracks local astrophysical scene morphology (nebular ridges versus galaxy fields) rather than sky direction (Figure~\ref{fig:nulls}d).
+
+\begin{deluxetable*}{llll}
+\tablecaption{Summary of astrophysical falsification and null controls.\label{tab:nulls}}
+\tablehead{\colhead{Control Experiment} & \colhead{Observed} & \colhead{Null Expectation} & \colhead{Statistical Verdict}}
+\startdata
+IceCat-1 all alert tracks ($n = 348$), pairs $< 1^\circ$ & $12$ & $10.7 \pm 3.3$ & $p = 0.39$ ($z = +0.39$, isotropic) \\
+IceCat-1 Gold tracks ($n = 126$), pairs $< 1^\circ$ & $0$ & $1.5 \pm 1.2$ & $p = 1.00$ (no multiplets) \\
+IceCat-1 $90\%$ error-contour overlaps ($n = 348$) & $200$ & $180.4 \pm 13.3$ & $p = 0.09$ (within $1.5\sigma$) \\
+IceCat-1 $\times$ \textit{Fermi}-LAT 4FGL blazar matches & $130$ & $141.5 \pm 7.0$ & $p = 0.95$ (no blazar excess) \\
+\textit{Chandra} 7\,Ms X-ray AGN vs.\ $3\times$ flux-matched galaxies & $\phiso = 8.37$ & $\phiso = 8.00$ & $\mathrm{AUC} = 0.56$, $p = 0.36$ \\
+Opposite-hemisphere deep fields: CEERS vs.\ HUDF & $\phiso = 8.26$, $\alpha = 3.23$ & $8.54$, $3.27$ & Scene-governed, isotropic \\
+\enddata
+\tablecomments{IceCat-1 expectations are derived from 1,000 right-ascension scrambles preserving IceCube's declination-dependent effective area. \textit{Chandra} row compares 29 infrared-matched X-ray AGN against 87 brightness-matched HUDF control galaxies (two-sided Mann--Whitney $p$).}
+\end{deluxetable*}
+
+\section{Limitations and Open Domain Tests}\label{sec:limits}
+
+Several modelling boundaries govern how our results—particularly on the \textit{Planck} Cold Spot—should be interpreted:
+
+\begin{enumerate}
+\item \emph{Stationary vs.\ end-to-end anisotropic CMB noise.} Our 1,000 synthetic skies capture stationary cosmic variance, beam smoothing, Galactic masking, and diffusive harmonic inpainting, but omit \textit{Planck}'s inhomogeneous ecliptic scan-strategy noise, $1/f$ striping, and foreground component-separation residuals. Because both $\mprank$ and azimuthal energy fractions probe degree-scale spatial coherence, spatially varying instrumental noise could shift their empirical tails. Running the identical \resona\ pipeline on the official \textit{Planck} FFP10 \citep{PlanckIII2020} and NPIPE \citep{PlanckLVII2020} end-to-end simulation suites is therefore the decisive next test before drawing any physical conclusion.
+\item \emph{Shared frequency inputs.} Although SMICA, NILC, and Commander agree to within $0.07$ in $\zcomb$, all three linear combinations ingest the same underlying \textit{Planck} frequency channels, so residual foregrounds common to all three are not ruled out by inter-pipeline agreement alone.
+\item \emph{A posteriori metric choice and historical selection.} The Cold Spot is a known anomaly \citep{Vielva2004,Cruz2005,PlanckXVI2016,PlanckVII2020}, so local $p$-values at $(209^\circ, -57^\circ)$ carry no all-sky look-elsewhere correction, and because the two-axis score $\zcomb$ was formed after inspecting companion rank metrics, the sign-agnostic four-metric Mahalanobis probability ($p = 0.0020\text{--}0.0056$, $2.5\text{--}2.9\sigma$) provides the appropriate conservative benchmark. Furthermore, 1,598 equal-depth troughs bound the empirical $\zcomb$ tail only to $p < 6.3 \times 10^{-4}$; resolving $10^{-4}$ against $10^{-5}$ requires $\sim 10^5$ realisations.
+\item \emph{Quantitative void modelling and JWST systematics.} While a radial ISW imprint qualitatively produces low spectral rank and high circularity, forward-modelling realistic supervoid profiles \citep{InoueSilk2006,Mackenzie2017} to test whether they reproduce $\mprank \approx 2.47$ remains open. On SMACS~J0723.3$-$7327, our weak-lensing validation employs a global second-order polynomial PSF fit and standard planar FFT Kaiser--Squires inversion across the NIRCam module gap, and our diffuse-light test measures local gradient isotropy rather than calibrated surface-brightness photometry.
+\end{enumerate}
+
+\section{Conclusions}\label{sec:concl}
+
+We have introduced and audited a unified, rotation- and unit-invariant local operator-spectroscopy pipeline across five flagship astronomical facilities:
+\begin{enumerate}
+\item Replacing naive patch matrices with normalised multi-scale Gaussian-jet covariances ($\phiso$) and RIE-shrunk sub-patch spectra eliminates Laplacian scale plateaus, $147\%$ discrete-rotation jumps, and square-tile Minkowski haloes ($0.655 \to 0.214$), while cleanly separating JWST ($m = 6$) and HST ($m = 4$) mirror diffraction symmetries and ordering scenes from white noise ($\Phi_1 = 19.4$) to coherent MIRI ionisation fronts ($\Phi_1 = 2.7$, $2364\times$ spike-to-bulk).
+\item On the full dual-band JWST NIRCam mosaic of SMACS~J0723.3$-$7327, 4,316 PSF-corrected background galaxies yield a $10.71\sigma$ tangential shear profile and an $11.1\sigma$ Kaiser--Squires dark-matter convergence peak consistent with dedicated lensing analyses, alongside a highly significant isotropisation signature of $0.5\text{--}3\sigma$ diffuse intracluster light ($p \le 2.0 \times 10^{-26}$) and a clean Liouville zero-shear null on empty sky.
+\item Falsification controls behave strictly as expected once archival catalog duplicates are removed: official IceCube IceCat-1 tracks are isotropic across pair counts, error-ellipse overlaps, and \textit{Fermi}-LAT 4FGL blazar cross-matches ($p = 0.09\text{--}1.00$), and \textit{Chandra} 7\,Ms X-ray AGN match normal galaxies of equal brightness ($\mathrm{AUC} = 0.56$, $p = 0.36$).
+\item Conditioned on central temperature depth across 1,598 matched $\Lambda$CDM troughs, the \textit{Planck} PR3 Cold Spot sits isolated in the low-rank, azimuthally symmetric corner across SMICA, NILC, and Commander ($\zcomb = -4.06$ to $-4.16$; four-metric Mahalanobis $p = 0.0020\text{--}0.0056$, $2.5\text{--}2.9\sigma$). We invite independent verification of this morphological signature on end-to-end \textit{Planck} FFP10 and NPIPE simulations.
+\end{enumerate}
+
+\section*{Data and Software Availability}
+
+All observational datasets analysed in this study are publicly available through the Barbara A.\ Mikulski Archive for Space Telescopes (MAST; JWST and HST), the \textit{Planck} Legacy Archive and NASA/IPAC Infrared Science Archive (IRSA; \textit{Planck} PR3), HEASARC, SIMBAD, and NED (\textit{Chandra} 7\,Ms and \textit{Fermi}-LAT 4FGL), and Harvard Dataverse (IceCube IceCat-1). Matrix-free spectral estimators, Marchenko--Pastur effective rank, and RIE shrinkage are implemented in the open-source Python/C99 package \resona\ v5.0.4 (\texttt{pip install resona==5.0.4}; repository: \url{https://github.com/dimaq12/resona}; Zenodo concept DOI: \dataset[10.5281/zenodo.20667850]{https://doi.org/10.5281/zenodo.20667850}; v5.0.1 archive: \dataset[10.5281/zenodo.24734903]{https://doi.org/10.5281/zenodo.24734903}). All analysis pipelines, figure-generation scripts, LaTeX source, and structured JSON/NumPy verification artifacts for this paper are archived at \url{https://github.com/dimaq12/resona-sky}.
+
+\software{\resona\ \citep{ResonaZenodo2026}, HEALPix/healpy \citep{Gorski2005}, NumPy, Matplotlib}
+
+\bibliographystyle{aasjournal}
+\bibliography{references}
+
+\end{document}

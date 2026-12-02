@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Through resona</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an observing log — sticky section rail, one column of findings, each finding = numbers first, then plates. Single dark look by choice (the plates are dark). */
+:root {
+  --ink: #0b1220; --panel: #111a2c; --line: #24304a; --fg: #e8ecf4; --mut: #93a0b8;
+  --amber: #f0a93c; --cyan: #62c6e8; --rose: #ef6f8a; --lime: #9fd36b;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box }
+body { background: var(--ink); color: var(--fg); font: 15px/1.6 var(--body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink) }
+a { color: var(--cyan) }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.rail { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--ink) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line) }
+.rail .wrap { display: flex; gap: 6px 22px; align-items: center; flex-wrap: wrap; padding-block: 10px }
+.rail b { font: 600 15px var(--display); letter-spacing: .02em; margin-right: auto }
+.rail a { color: var(--mut); text-decoration: none; font: 500 13px var(--body); letter-spacing: .03em }
+.rail a:hover, .rail a:focus-visible { color: var(--fg) }
+header.top { padding-block: 44px 20px }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--amber) }
+h1 { font: 700 clamp(30px, 5vw, 50px)/1.05 var(--display); margin: 10px 0 14px; text-wrap: balance; letter-spacing: -.01em }
+h2 { font: 700 clamp(24px, 3.4vw, 34px)/1.1 var(--display); margin: 0 0 8px; text-wrap: balance }
+h3 { font: 600 18px/1.3 var(--display); margin: 26px 0 8px; letter-spacing: .01em }
+p { max-width: 68ch; margin: 0 0 12px }
+.lede { font-size: 17px; color: #cdd5e3; max-width: 72ch }
+.mut { color: var(--mut) }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums }
+section { padding-block: 46px; border-top: 1px solid var(--line); scroll-margin-top: 60px }
+
+/* the sigma ruler */
+.ruler { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 8px; margin-top: 18px; overflow-x: auto }
+.ruler svg { display: block; min-width: 760px; width: 100% }
+.ruler .note { font-size: 12.5px; color: var(--mut); margin: 6px 0 10px; max-width: none }
+
+.verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 18px }
+.v { border-top: 3px solid var(--c, var(--line)); padding: 12px 2px 0 }
+.v .k { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mut) }
+.v .big { font: 700 30px/1.1 var(--display); margin: 4px 0 6px; color: var(--c) }
+.v p { font-size: 14px; color: #cdd5e3; margin: 0 }
+
+figure { margin: 18px 0 0 }
+figure img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); background: #000 }
+figure.narrow { max-width: 760px }
+figcaption { font-size: 13px; color: var(--mut); margin-top: 7px; max-width: 90ch }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px }
+.two > * { min-width: 0 }
+.two.ratio { grid-template-columns: minmax(0, var(--a, 1fr)) minmax(0, var(--b, 1fr)) }
+@media (max-width: 760px) { .two.ratio { grid-template-columns: 1fr } }
+.stack > figure + figure { margin-top: 22px }
+
+.tbl { overflow-x: auto; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 560px }
+th, td { padding: 8px 12px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap }
+th:first-child, td:first-child { text-align: left; white-space: normal; min-width: 190px }
+td:first-child { font-family: var(--body); font-variant-numeric: normal }
+table.txt th, table.txt td { text-align: left; white-space: normal }
+table.txt td { font-family: var(--body) }
+table.txt td.n { font-family: var(--mono); white-space: nowrap }
+table .l { text-align: left; font-family: var(--body) }
+th { font: 600 12px var(--body); letter-spacing: .04em; color: var(--mut); background: var(--panel) }
+td { font-family: var(--mono); font-variant-numeric: tabular-nums }
+tr:last-child td { border-bottom: 0 }
+.hi { color: var(--amber); font-weight: 500 }
+
+.caveat { border-left: 2px solid var(--rose); padding: 4px 0 4px 14px; margin-top: 16px; font-size: 14px; color: #cdd5e3; max-width: 80ch }
+.caveat b { color: var(--rose); font-weight: 600 }
+
+/* before/after comparison */
+.cmp-controls { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-top: 14px }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap }
+.seg button { background: transparent; color: var(--mut); border: 0; padding: 8px 14px; font: 500 13px var(--body); cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: inset 0 -2px 0 var(--amber) }
+.seg button:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px }
+.stage { position: relative; margin: 14px auto 0; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #000; touch-action: pan-y; user-select: none }
+.stage > img { display: block; width: auto; max-width: 100%; max-height: 70vh; height: auto; pointer-events: none }
+.stage .over img { display: block; pointer-events: none }
+.stage .over { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cut, 50%)) }
+.stage .over img { width: 100%; height: 100% }
+.stage .bar { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; background: var(--amber); transform: translateX(-1px) }
+.stage .bar::after { content: "⇆"; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: var(--amber); color: var(--ink); display: grid; place-items: center; font-size: 17px; font-weight: 700 }
+.tag { position: absolute; top: 10px; padding: 3px 9px; border-radius: 5px; font: 500 12px var(--mono); background: rgba(11,18,32,.82); color: var(--fg) }
+.tag.l { left: 10px } .tag.r { right: 10px; color: var(--amber) }
+#cut { width: 100%; margin-top: 10px; accent-color: var(--amber) }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: min(1100px, 92%); gap: 12px; overflow-x: auto; padding-bottom: 8px; margin-top: 14px; scroll-snap-type: x mandatory }
+.strip img { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); scroll-snap-align: start; background: #000 }
+
+ul.plain { padding-left: 18px; max-width: 80ch } ul.plain li { margin-bottom: 6px }
+footer { padding-block: 30px 50px; border-top: 1px solid var(--line); color: var(--mut); font-size: 13px }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth } }
+@media (max-width: 560px) { .rail a { font-size: 12px } .v .big { font-size: 26px } }
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Sections">
+  <div class="wrap">
+    <b>Sky Through resona</b>
+    <a href="#verdict">Overview</a><a href="#cmb">Planck CMB</a><a href="#smacs">JWST Weak Lensing</a><a href="#atlas">4-Camera Atlas</a><a href="#controls">Null Controls</a><a href="#methods">Methods &amp; Code</a>
+  </div>
+</nav>
+
+<main>
+<header class="top wrap" id="verdict">
+  <div class="eyebrow">OBSERVATIONAL AUDIT · DECEMBER 2026 · RESONA 5.0.4 · DOI 10.5281/zenodo.20667850</div>
+  <h1>What Matrix-Free Operator Spectroscopy Sees Across Planck, JWST, Hubble, and IceCube</h1>
+  <p class="lede">We apply a single rotation- and scale-invariant spectral pipeline (resona 5.0.4) to raw observational data across 13 billion years of cosmic history: Planck PR3 cosmic microwave background maps, full-mosaic JWST NIRCam and MIRI imaging, the Hubble Ultra Deep Field, high-energy IceCube neutrino tracks, and terrestrial smartphone controls. Every candidate signal is tested against matched physical null ensembles—1,000 masked-and-inpainted ΛCDM universes, 1,000 galaxy-orientation scrambles, 174 random sky centers, and 1,000 right-ascension permutations—reporting every busted artifact alongside the surviving physics.</p>
+
+  <div class="verdicts">
+    <div class="v" style="--c: var(--amber)"><div class="k">CMB Cold Spot Geometry</div><div class="big num">z = −4.16</div><p>Joint spectral rank + circularity defect. Matched by 0 of 1,598 equal-depth ΛCDM troughs (p &lt; 6.3×10⁻⁴) across SMICA &amp; Commander.</p></div>
+    <div class="v" style="--c: var(--cyan)"><div class="k">JWST SMACS 0723 Mass</div><div class="big num">11.1σ</div><p>Kaiser–Squires κ_E convergence peak (10.4σ at BCG) from 4,316 background galaxies; tangential shear S/N = 10.7 (z = 9.8 vs random centers).</p></div>
+    <div class="v" style="--c: var(--lime)"><div class="k">All-Sky Blind CMB Scan</div><div class="big num">p = 0.034</div><p>Rank-calibrated look-elsewhere p across 95 patches × 7 metrics flags an achromatic 2° ring at (45°, −30°) across 100 &amp; 143 GHz.</p></div>
+    <div class="v" style="--c: var(--mut)"><div class="k">Falsification Controls</div><div class="big num">z = +0.39</div><p>12 IceCat-1 neutrino pairs &lt; 1° vs 10.7 ± 3.3 null (p = 0.39; SIMBAD excess traced to 16 catalog duplicates); Chandra X-ray AGN null AUC 0.56 (p = 0.36).</p></div>
+  </div>
+
+  <div class="ruler" role="figure" aria-label="All headline detections and falsification controls on a unified sigma scale">
+    <svg id="ruler" viewBox="0 0 1150 300" aria-hidden="true"></svg>
+    <p class="note">All headline detections and falsification controls on a unified σ scale. Empirical p-values are converted to Gaussian σ matching each test's sidedness (one-sided for directional enrichment/Mahalanobis tails; two-sided for blind |Z| look-elsewhere). For the Cold Spot, the bar marks the observed joint z = −4.16; empirically, 0 of 1,598 equal-depth ΛCDM troughs reach this corner (proving the tail down to p &lt; 6.3×10⁻⁴, or &gt; 3.2σ without Gaussian extrapolation).</p>
+  </div>
+</header>
+
+<section id="cmb">
+  <div class="wrap">
+    <div class="eyebrow">PLANCK PR3 · SMICA, NILC, COMMANDER + HFI 100/143/217 GHZ · 1,000 INPAINTED ΛCDM UNIVERSES</div>
+    <h2>The CMB Cold Spot: Ordinary in Depth, Anomalous in Spectral Rank and Symmetry</h2>
+    <p>Judged by central temperature alone, the Eridanus Cold Spot at (l = 209°, b = −57°) is unremarkable in ΛCDM. Across 1,000 synthetic Gaussian skies generated with the Planck SMICA power spectrum, identical Galactic common mask, and diffusive harmonic inpainting, the central 5° temperature (T₅ = −106.2 µK) sits near the middle of global sky minima (z = +0.17), and 1,598 simulated troughs fall within the exact same depth window (−106 ± 12 µK). Standard amplitude statistics stop there.</p>
+    <p>Operator spectroscopy asks a geometric question instead: how many independent spatial modes build the trough? In a Gaussian random field, a deep cold spot forms through the chance constructive interference of many uncorrelated plane waves arriving at different angles—producing a high effective matrix rank (mp_rank_X = 2.63 ± 0.05) and a ragged, non-circular rim (non-radial energy fraction 0.79 ± 0.07). Crucially, across all 1,598 depth-matched ΛCDM troughs, spectral rank and azimuthal asymmetry are statistically orthogonal (ρ = −0.021 in Set 2; ρ = −0.005 across the 1,000 deepest minima).</p>
+    <p>The real Cold Spot violates both expectations simultaneously across every Planck component-separation pipeline: its patch matrix has anomalously low effective rank (mp_rank_X = 2.474, z = −3.17) AND unusually circular symmetry (non-radial fraction 0.612–0.617, z = −2.65). Because random Gaussian waves cannot easily achieve low rank and circularity at once, combining the two orthogonal axes yields z_comb = −4.12 (SMICA) and −4.16 (Commander)—beating 1,598 out of 1,598 equal-depth ΛCDM troughs and 1,000 out of 1,000 global minima (NILC: z_comb = −4.06, reached by 1 of 1,598 troughs and 1 of 1,000 minima). Physically, a single radially symmetric line-of-sight imprint T(r) (such as an Integrated Sachs–Wolfe profile from a large void) naturally concentrates variance into 1–2 separable modes while remaining circular.</p>
+
+    <figure><img src="img/cmb_joint.png" alt="Left: 1,598 simulated troughs in spectral rank vs non-radial energy fraction, with the three Planck Cold Spot stars isolated in the low-rank, circular corner. Right: histogram of the joint statistic z_comb with the real values beyond every simulation." loading="lazy" width="1625" height="598">
+      <figcaption>Conditioned peak-matched null (Set 2: all 1,598 ΛCDM troughs matching the Cold Spot's depth within ±12 µK across 1,000 masked, inpainted universes). Left: spectral rank (mp_rank_X) vs non-radial energy fraction (ρ = −0.021); all three Planck pipelines (SMICA, NILC, Commander) sit isolated in the low-rank, circular corner. Right: distribution of the combined orthogonal statistic z_comb = (z_rank + z_shape) / √(2 + 2ρ); the most extreme of 1,598 Gaussian troughs reaches −4.06.</figcaption></figure>
+
+    <div class="tbl"><table>
+      <thead><tr><th>Planck Map &amp; Null Ensemble</th><th>Rank z (mp_rank_X)</th><th>Shape z (non-radial)</th><th>Joint z_comb</th><th>Sims ≤ Real</th><th>Empirical p (Joint)</th><th>4-Metric Mahalanobis p</th></tr></thead>
+      <tbody>
+        <tr><td>SMICA · Set 2 (equal-depth troughs, n = 1,598)</td><td>−3.16</td><td>−2.61</td><td class="hi">−4.12</td><td>0 / 1,598</td><td class="hi">&lt; 6.3×10⁻⁴</td><td>0.0056 (8 / 1,598)</td></tr>
+        <tr><td>NILC · Set 2 (equal-depth troughs, n = 1,598)</td><td>−3.10</td><td>−2.58</td><td class="hi">−4.06</td><td>1 / 1,598</td><td class="hi">1.25×10⁻³</td><td>0.0056 (8 / 1,598)</td></tr>
+        <tr><td>Commander · Set 2 (equal-depth troughs, n = 1,598)</td><td>−3.17</td><td>−2.65</td><td class="hi">−4.16</td><td>0 / 1,598</td><td class="hi">&lt; 6.3×10⁻⁴</td><td>0.0056 (8 / 1,598)</td></tr>
+        <tr><td>SMICA · Set 1 (deepest minimum per sky, n = 1,000)</td><td>−3.36</td><td>−2.23</td><td class="hi">−3.96</td><td>0 / 1,000</td><td class="hi">&lt; 1.0×10⁻³</td><td>0.0030 (2 / 1,000)</td></tr>
+        <tr><td>Commander · Set 1 (deepest minimum per sky, n = 1,000)</td><td>−3.37</td><td>−2.27</td><td class="hi">−4.00</td><td>0 / 1,000</td><td class="hi">&lt; 1.0×10⁻³</td><td>0.0020 (1 / 1,000)</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="stack">
+      <figure class="narrow"><img src="img/coldspot_planck.jpg" alt="Planck SMICA temperature map of the 40° by 40° field around the Cold Spot and the jet effective rank map of the same field" loading="lazy">
+        <figcaption>40°×40° gnomonic projection around (209°, −57°) in Planck SMICA: temperature ΔT (left) and rotation-invariant jet rank Φ_iso (right). Dashed circle marks the 5° core.</figcaption></figure>
+      <figure><img src="img/cmb_conditioned.jpg" alt="Three scatter plots of central depth against PR64, central Phi_iso and non-radial fraction for simulated troughs and the Planck Cold Spot" loading="lazy">
+        <figcaption>Amplitude-conditioned scatter across three companion metrics (64-D participation ratio PR64, central Φ_iso, and non-radial fraction) vs central depth T₅: global minima of 1,000 skies (grey) and 1,598 depth-matched troughs (blue) vs Planck (stars).</figcaption></figure>
+    </div>
+
+    <h3>Calibrated All-Sky Blind Scan &amp; Multi-Frequency Foreground Audit</h3>
+    <p>Scanning 95 unmasked extragalactic 20° patches (|b| ≥ 30°) across 7 spectral and morphological statistics requires strict look-elsewhere calibration. Naive pooling of raw |Z|-scores is severely biased by χ²-distributed patch variance (whose right tail reaches 9.9σ in Gaussian skies, drowning out symmetric linear filters bounded near 4.1σ). Applying Planck's rank-uniformized Tippett min-p calibration across all 95 patches and all 7 statistics promotes a compact 2° hot ring at (l = 45.0°, b = −30.0°) to the #1 all-sky feature (p_single = 0.0050; global 7-metric p_LEE = 0.034). Across 30 hemispherical power and rank comparisons (Galactic, Ecliptic, and the (221°, −20°) dipole axis), all spectral invariants remain consistent with cosmic isotropy (|z| ≤ 2.2).</p>
+    <div class="tbl"><table>
+      <thead><tr><th>Sky Patch (l, b)</th><th class="l">Statistic</th><th>Peak Z (SMICA / NILC / Commander)</th><th>Single-Metric Sky p</th><th>7-Metric Calibrated p_LEE</th></tr></thead>
+      <tbody>
+        <tr><td>(45.0°, −30.0°)</td><td class="l">2° Ring Filter (M_ring)</td><td>+3.92 / +3.91 / +3.96</td><td>0.0050 (4 / 1,000)</td><td class="hi">0.034</td></tr>
+        <tr><td>(195.0°, −54.3°), Eridanus neighbor</td><td class="l">Patch Variance (χ²-skewed)</td><td>+5.46 / +5.46 / +5.53</td><td>0.027–0.030</td><td>0.165–0.183</td></tr>
+        <tr><td>(22.5°, −66.4°)</td><td class="l">Jet Effective Rank Φ_iso</td><td>−3.37 / −3.54 / −3.39</td><td>0.085–0.128</td><td>0.441–0.590</td></tr>
+        <tr><td>(105.0°, −54.3°)</td><td class="l">Spectral Weyl Decay α₆₄</td><td>−2.93 / −2.88 / −3.27</td><td>0.097–0.297</td><td>0.489–0.891</td></tr>
+      </tbody>
+    </table></div>
+    <figure class="narrow"><img src="img/freq_45_-30.jpg" alt="Three by three grid of the (45°, −30°) patch in SMICA, NILC, Commander, HFI 100, 143 and 217 GHz and three difference maps" loading="lazy">
+      <figcaption>Multi-frequency forensic cut at (45°, −30°): the 2° ring morphology (M_ring = 0.417–0.436) is identical within 3% across SMICA, NILC, Commander, HFI 100 GHz, and HFI 143 GHz, while thermal dust enters only at 217 GHz and channel differences (bottom row) drop to negative noise (M_ring = −0.13 to −0.16)—confirming a genuine achromatic CMB fluctuation.</figcaption></figure>
+
+    <div class="caveat"><b>Statistical &amp; Modeling Caveats.</b> Because the 2-metric pair (mp_rank_X + non-radial fraction) was inspected alongside PR64 and Φ_centre, we report the sign-agnostic 4-metric Mahalanobis distance D² = 19.7–20.9 in parallel: it yields p = 0.0056 against equal-depth troughs (8/1,598) and p = 0.0020–0.0030 against global minima (one-sided 2.5–2.9σ across both nulls) with zero post-hoc feature selection. WMAP 9-year ILC is excluded from the SMICA C_ℓ ensemble because applying a second 1° beam to WMAP's pre-smoothed map creates an artificial resolution mismatch. Finally, 1,598 matched troughs bound the empirical tail to p &lt; 6.3×10⁻⁴; testing whether the true ΛCDM rate is 10⁻⁴ or 10⁻⁵ requires a 10⁵-sky ensemble.</div>
+  </div>
+</section>
+
+<section id="smacs">
+  <div class="wrap">
+    <div class="eyebrow">JWST NIRCAM FULL MOSAIC (10,277 × 4,762 PX) · F200W + F090W · 4,316 BACKGROUND GALAXIES</div>
+    <h2>SMACS J0723.3−7327: Dark-Matter Convergence at 11.1σ and Diffuse Intracluster Light</h2>
+    <p>On a single 75″ central crop without PSF subtraction or color selection, galaxy shape noise (σ_e ≈ 0.3) and concentric intracluster isophotes drown out weak gravitational shear—a negative result we verified first across 24 filter and brightness combinations (|z| ≤ 2.1). Stepping out to the full dual-band NIRCam mosaic (F200W + F090W co-registered to 1.1×10⁻⁶ px on a 0.031″ grid) unlocks the true weak-lensing regime: from 8,044 detected sources and 6,723 Bernstein–Jarvis adaptive-moment shapes, subtracting a 2nd-order spatial PSF model fitted to 210 stars and removing 400 cluster red-sequence members leaves 4,316 background galaxies (377 arcmin⁻²).</p>
+    <p>Around the brightest cluster galaxy (BCG, z = 0.391), background galaxies align tangentially across every radial bin from 10″ to 200″ with combined S/N = 10.71 (χ² = 123.7 on 9 dof, p ≈ 2×10⁻²²), while the 45°-rotated curl null γ_× sits dead on zero (χ² = 10.59 on 9 dof, p = 0.31). Kaiser–Squires Fourier inversion reconstructs the dark-matter convergence map κ_E at 10.42σ directly on the BCG and 11.08σ at the halo peak (20″ smoothing), closely matching the dedicated weak-lensing study of Finner et al. (ApJ 953, 102, 2023; 12.2σ) on the same cluster.</p>
+
+    <div class="tbl"><table class="txt">
+      <thead><tr><th>Observable / Reconstruction</th><th>Signal Measurement</th><th>Null / Systematic Control</th></tr></thead>
+      <tbody>
+        <tr><td>Tangential shear profile γ_t (10–200″, 9 bins)</td><td class="hi">S/N = 10.71 (χ² = 123.7, 9 dof)</td><td>Curl γ_×: χ² = 10.59 (9 dof, p = 0.31 — pure noise)</td></tr>
+        <tr><td>Aperture shear (20–100″) vs 174 random mosaic centers</td><td class="hi">z = +9.78σ (S/N = 9.98)</td><td>Random centers: −1.26 ± 1.15</td></tr>
+        <tr><td>Kaiser–Squires mass map κ_E (12″ smoothing)</td><td>8.53σ at BCG · 9.18σ peak</td><td>κ_B RMS = 1.12 · max |κ_B| = 2.95</td></tr>
+        <tr><td>Kaiser–Squires mass map κ_E (20″ smoothing)</td><td class="hi">10.42σ at BCG · 11.08σ peak</td><td>κ_B RMS = 1.34 · max |κ_B| = 3.24</td></tr>
+        <tr><td>Kaiser–Squires mass map κ_E (30″ smoothing)</td><td>10.58σ at BCG · 11.00σ peak</td><td>κ_B RMS = 1.68 · max |κ_B| = 4.28</td></tr>
+        <tr><td>Catalog-free pixel tensor J× (F090W × F200W, 12″ / 20″ / 30″)</td><td class="hi">r(κ_E) = 0.79 / 0.90 / 0.93 · z = +4.28 / +3.11 / +2.38</td><td>Curl B-mode r(κ_E) = −0.29 / −0.50 / −0.65</td></tr>
+        <tr><td>Diffuse Intracluster Light (0.5–3σ pixels, stars &amp; cores masked)</td><td class="hi">Φ_iso higher, anisotropy lower: p = 2.4×10⁻¹⁹ (F090W), 2.0×10⁻²⁶ (F200W)</td><td>Pure sky (−1…0.5σ) shear: z = −0.53 (Liouville null)</td></tr>
+      </tbody>
+    </table></div>
+
+    <figure><img src="img/ks_map_20.jpg" alt="Kaiser–Squires convergence and curl maps of SMACS 0723 at 20 arcsecond smoothing over the NIRCam F200W mosaic" loading="lazy">
+      <figcaption>Full-mosaic Kaiser–Squires reconstruction at 20″ Gaussian smoothing overlaid on NIRCam F200W. Left: dark-matter convergence κ_E S/N (green contours at 2, 4, 6, 8, 10σ; peak 11.1σ within 8.9″ of the BCG marked by the gold cross). Right: curl control κ_B S/N, consistent with unit-variance shape noise (RMS = 1.34).</figcaption></figure>
+    <div class="stack">
+      <figure class="narrow"><img src="img/wl_profile.jpg" alt="Tangential and cross shear profiles around the SMACS 0723 BCG" loading="lazy">
+        <figcaption>Azimuthally averaged tangential shear γ_t(R) (green) vs 45° cross-shear γ_×(R) (grey control) across 4,316 background galaxies; error bars from 1,000 random ellipticity rotations.</figcaption></figure>
+      <figure><img src="img/ks_map_30.jpg" alt="Kaiser–Squires convergence and curl maps at 30 arcsecond smoothing" loading="lazy">
+        <figcaption>Kaiser–Squires κ_E and κ_B at 30″ smoothing: the cluster mass peak stabilizes at 11.0σ while mosaic boundary leakage slightly raises κ_B RMS to 1.68.</figcaption></figure>
+    </div>
+    <div class="two ratio" style="--a: 1fr; --b: 2.34fr">
+      <figure><img src="img/smacs_dark_regions_f200w.jpg" alt="SMACS 0723 F200W field with stars, diffraction corridors and galaxy cores masked in black, showing the diffuse intracluster light around the cluster core inside annuli" loading="lazy">
+        <figcaption>What lives between the galaxies: after masking all stars, 6-ray diffraction corridors out to 1,100 px, and galaxy cores &gt; 6σ, pure empty sky shows zero gravitational shear (surface brightness is conserved by Liouville's theorem), whereas faint 0.5–3σ diffuse bands inside the cluster well reveal smooth, isotropic Intracluster Light (ICL, p = 2×10⁻²⁶ in F200W).</figcaption></figure>
+      <figure><img src="img/arcs_sanity_F200W.jpg" alt="Ten catalogued SMACS 0723 lensed images with the measured major axis and the point-mass tangential direction" loading="lazy">
+        <figcaption>Strong-lensing arc geometry check on 10 Mahler+2022 / Caminha+2022 multiple images: measured major axes (gold) track isolated arcs cleanly, while fold/cusp pairs (e.g. System 5) align with the elongated cluster+BCG quadrupole critical curve rather than naive circular circles around a single point.</figcaption></figure>
+    </div>
+    <div class="caveat"><b>Catalog-Free Cross-Band Tensor (J×) Caveat.</b> Cross-correlating pixel gradients between F090W and F200W without detecting galaxies tracks the Kaiser–Squires mass map at r = 0.79 (z = +4.28σ vs rotated galaxies, BCG S/N = 3.57) at 12″ resolution, where B-mode leakage drops in half (−0.29 vs −0.65 at 30″). However, because unmasked outer diffraction rays and the NIRCam module gap still inject a non-zero curl correlation (−0.29), we treat J× as an experimental corroboration rather than a standalone weak-lensing measurement.</div>
+  </div>
+</section>
+
+<section id="atlas">
+  <div class="wrap">
+    <div class="eyebrow">INVARIANCE CALIBRATION · JWST MIRI, JWST NIRCAM, HUBBLE WFC3 &amp; SMARTPHONE CONTROL</div>
+    <h2>Why Naive Spectral Scans Fooled Us First—and How Invariant Jet Operators Fixed It</h2>
+    <p>Before trusting any cosmological anomaly, we audited why an early prototype made a nighttime smartphone photo look suspiciously close to a JWST deep field. Forensic decomposition uncovered three mathematical traps: (1) adding pixel intensities to a 10×10 Laplacian hit 41 eigenvalue doublets and a 9-fold degeneracy, creating a unit-dependent plateau where smartphone noise and raw MJy/sr deep-field background coincided by accident (KS p = 0.08); (2) treating an image patch P directly as an operator broke rotation invariance—a 90° rotation altered Tr(P²) by 168%; and (3) scanning with 64×64 square tiles stamped Minkowski-sum square boxes around circular stars (65.5% axis-aligned halo borders).</p>
+    <p>Replacing raw patch matrices with a 20-component multi-scale Gaussian jet covariance tensor Φ_iso (gradients and Hessians across σ ∈ {1.2, 2.4, 4.8, 9.6} px pooled in a circular Gaussian window) combined with Marchenko–Pastur RIE cleaning (resona.thermal.rie_clean) eliminated all three artifacts: on the RIE-cleaned tile covariance, 90° rotation and affine rescaling (37x + 5) hold invariant to 4×10⁻¹², continuous 30°/45° image rotations of Φ_iso correlate at r ≥ 0.995 (0.2% median shift), square border bias drops from 0.655 to 0.214 (isotropic reference 0.222), and angular spectra around bright stars automatically distinguish JWST's hexagonal 6-mirror diffraction spikes (m = 6 harmonic = 45%) from Hubble's 4-vane secondary spider (m = 4 harmonic = 27%).</p>
+
+    <div class="tbl"><table class="txt">
+      <thead><tr><th>Instrument / Scene</th><th>64-D Patch Participation Ratio (PR = Φ₁)</th><th>RIE Spike / Bulk Energy</th><th>Spectral Weyl Exponent α</th><th>Physical Regime</th></tr></thead>
+      <tbody>
+        <tr><td>Synthetic White / Poisson Noise</td><td class="n">19.4</td><td class="n">9.0×</td><td class="n">2.81</td><td>Uncorrelated flat Marchenko–Pastur sea</td></tr>
+        <tr><td>Smartphone Night Sky (3 tripod frames, control)</td><td class="n">15.9</td><td class="n">12.5–12.7×</td><td class="n">3.00</td><td>Demosaicing + JPEG sensor correlation floor</td></tr>
+        <tr><td>JWST NIRCam SMACS F090W (blank sky tiles)</td><td class="n">15.1</td><td class="n">12.7×</td><td class="n">2.96</td><td>Drizzle pixel-resampling noise floor</td></tr>
+        <tr><td>Hubble WFC3 F160W (Ultra Deep Field)</td><td class="n">4.6</td><td class="n">31×</td><td class="n">3.21</td><td>Crowded high-redshift galaxy ensemble (AUC 0.98 vs phone)</td></tr>
+        <tr><td>JWST MIRI F770W (Cosmic Cliffs, NGC 3324)</td><td class="n hi">2.7</td><td class="n hi">2,364×</td><td class="n hi">3.37</td><td>Coherent ionization fronts &amp; dust ridges (AUC 1.00 vs phone)</td></tr>
+      </tbody>
+    </table></div>
+
+    <p id="compare">Across 600 bright census sources, 404 of them catalog-matched (cross-identified with Gaia DR3, 2MASS, AllWISE, SIMBAD, and NED, including 19,761 NED objects on the HUDF frame, at ≤ 10% false-match radii), synthetic source injection into real blank JWST sky showed why equally bright objects split into low-rank "halo" vs higher-rank classes: above ~100σ flux, compact asymmetric cores, edge-on disks, arcs, and spiked stars concentrate variance into a single dominant mode (λ₁/λ₂ ≈ 3.0–4.4, Φ₁ ≈ 2), whereas smooth round galaxies excite two orthogonal gradient modes (∂x, ∂y) equally (λ₁/λ₂ ≈ 1.3–2.2, Φ₁ ≈ 3.1–3.7). Drag the divider below to inspect the exact same operator across all four cameras.</p>
+    <div class="cmp-controls">
+      <div class="seg" role="group" aria-label="Camera">
+        <button type="button" data-field="cc" aria-pressed="true">JWST: Cosmic Cliffs</button>
+        <button type="button" data-field="smacs" aria-pressed="false">JWST: SMACS 0723</button>
+        <button type="button" data-field="hst" aria-pressed="false">Hubble: HUDF</button>
+        <button type="button" data-field="phone" aria-pressed="false">Smartphone Control</button>
+      </div>
+      <div class="seg" role="group" aria-label="Analysis layer">
+        <button type="button" data-layer="combo" aria-pressed="true">Anisotropic Structure</button>
+        <button type="button" data-layer="dark" aria-pressed="false">Sub-Background Regions</button>
+        <button type="button" data-layer="pr" aria-pressed="false">Effective Rank Map</button>
+      </div>
+    </div>
+    <div class="stage" id="stage" style="--cut: 50%">
+      <img id="imgBase" src="img/cc_base.jpg" alt="Raw frame">
+      <div class="over"><img id="imgOver" src="img/cc_combo.jpg" alt="resona analysis layer"></div>
+      <div class="bar"></div>
+      <span class="tag l">raw frame</span><span class="tag r" id="tagR">resona: anisotropic structure</span>
+    </div>
+    <label for="cut" class="mut" style="font-size:13px">Divider position</label>
+    <input id="cut" type="range" min="0" max="100" value="50">
+    <p class="mut" id="fieldNote" style="margin-top:10px"></p>
+    <h3>Tile-Level Spectral Decomposition</h3>
+    <p class="mut">Four views per representative 64×64 region of the selected camera: raw intensity, Marchenko–Pastur RIE-cleaned reconstruction, leading 8×8 eigenmode, and eigenvalue spectrum against the calibrated noise edge.</p>
+    <div class="strip" id="strip"></div>
+  </div>
+</section>
+
+<section id="controls">
+  <div class="wrap">
+    <div class="eyebrow">FALSIFICATION SUITE · ICECUBE ICECAT-1 (348 TRACKS), CHANDRA CDFS X-RAY AGN &amp; 5-FIELD ISOTROPY</div>
+    <h2>When the Universe Says Zero: Neutrino Catalog Forensics and Flux-Matched AGN Controls</h2>
+    <p>A discovery pipeline is only as credible as its ability to kill false positives. When we first queried SIMBAD for high-energy IceCube neutrinos, naive pair counting flagged 20 pairs within 1° against 9.4 ± 3.0 expected under right-ascension scrambling (p = 0.002)—a tempting apparent multiplet signal, accompanied by a singular Gram-matrix blowup in rie_clean at aspect ratio q = 1. Switching to the official IceCube Alert Catalog (IceCat-1, 348 Gold + Bronze tracks) and regularizing the Gram resolvent (G + εI) completely resolved the mystery: 16 of the 33 raw SIMBAD "pairs" within 1° were duplicate catalog entries of the exact same events filed under legacy HESE/EHE and modern alert names (plus IceCube-220405A/B erroneously assigned identical coordinates in SIMBAD despite lying 151.6° apart).</p>
+    <p>On the clean official IceCat-1 catalog, astrophysical neutrino arrival directions are fully consistent with an isotropic sky across pair counts, 90% error-ellipse overlaps, Gram matrix leading eigenvalues, and cross-matches against 2,569 Fermi-LAT 4FGL gamma-ray blazars. Two independent extragalactic controls confirm the same discipline: in the Hubble Ultra Deep Field, 49 Chandra X-ray AGN/quasars in the frame, 29 of them matched to infrared sources and paired 1-to-3 in brightness against 87 normal galaxies, show zero infrared spectral difference (AUC = 0.42–0.59 across all 10 metrics; Mann–Whitney p = 0.16–0.88), and two deep extragalactic JWST/HST fields in opposite hemispheres (CEERS at b = +59.4° vs HUDF at b = −54.4°) yield nearly identical median rank (Φ_iso = 8.26 vs 8.54) and Weyl decay (α = 3.23 vs 3.27).</p>
+
+    <div class="tbl"><table class="txt">
+      <thead><tr><th>Control Experiment</th><th>Observed</th><th>Null Expectation</th><th>Significance / Verdict</th></tr></thead>
+      <tbody>
+        <tr><td>IceCat-1 all tracks (n = 348): pairs &lt; 1°</td><td>12</td><td>10.7 ± 3.3 (1,000 RA scrambles)</td><td>p = 0.39 (z = +0.39 — isotropic)</td></tr>
+        <tr><td>IceCat-1 Gold tracks (n = 126): pairs &lt; 1°</td><td>0</td><td>1.5 ± 1.2 (1,000 RA scrambles)</td><td>p = 1.00 (no multiplets)</td></tr>
+        <tr><td>IceCat-1 90% error-ellipse overlaps (n = 348)</td><td>200</td><td>180.4 ± 13.3</td><td>p = 0.09 (within 1.5σ)</td></tr>
+        <tr><td>IceCat-1 × Fermi 4FGL blazar associations</td><td>130</td><td>141.5 ± 7.0</td><td>p = 0.95 (no blazar excess)</td></tr>
+        <tr><td>Chandra X-ray AGN vs 3× flux-matched HUDF galaxies</td><td>Φ_iso = 8.37 vs 8.00</td><td>Equal-flux galaxy trio</td><td>AUC = 0.56 · p = 0.36 (brightness-only)</td></tr>
+        <tr><td>Opposite-hemisphere deep fields (CEERS +59° vs HUDF −54°)</td><td>Φ_iso = 8.26 vs 8.54</td><td>Weyl α = 3.23 vs 3.27</td><td>Scene-governed, isotropic background</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="stack">
+      <figure><img src="img/icecat.jpg" alt="Standardized z-scores of pair counts, error-contour overlaps and Fermi 4FGL matches for all IceCat-1 tracks, Gold alerts and high-signalness events" loading="lazy">
+        <figcaption>Standardized z-scores across 1,000 right-ascension scrambles (preserving IceCube's declination-dependent exposure) for angular pair counts (&lt; 0.5°, &lt; 1°, &lt; 2°), 90% error-contour overlaps, and Fermi 4FGL blazar matches across all 348 IceCat-1 tracks, Gold alerts, and high-signalness (SIGNAL ≥ 0.5) events. Shaded band marks ±2σ.</figcaption></figure>
+      <figure class="narrow"><img src="img/neutrino_sky.jpg" alt="All-sky Mollweide map of the 348 IceCat-1 tracks over Fermi-LAT 4FGL blazars" loading="lazy">
+        <figcaption>All-sky Mollweide projection of high-energy IceCube tracks and Fermi-LAT 4FGL blazars: once catalog alias duplicates are removed, arrival directions show no statistically significant point-source clustering.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="methods">
+  <div class="wrap">
+    <div class="eyebrow">REPRODUCIBILITY · MATRIX-FREE OPERATOR SPECTROSCOPY · RESONA 5.0.4</div>
+    <h2>Methods, Instrumentation, and Open-Source Code</h2>
+    <ul class="plain">
+      <li><b>resona 5.0.4 (Zero-SciPy Operator Spectroscopy).</b> Probes any linear operator solely through its matrix-vector action v ↦ Av in O(k) steps via stochastic Lanczos quadrature, Gauss–Radau certified trace bounds, Marchenko–Pastur effective rank (cost.mp_rank), rotationally invariant covariance shrinkage (thermal.rie_clean), and Voiculescu free resolvent calculus—implemented on pure NumPy with an optional portable ISO C99 kernel (cp311-abi3 wheels for Linux, Windows, and macOS) and full CuPy/PyTorch GPU acceleration (up to 31× on RTX 5090). Install via pip install resona — <a href="https://pypi.org/project/resona/">PyPI (5.0.4)</a> · <a href="https://github.com/dimaq12/resona">GitHub (dimaq12/resona)</a> · <a href="https://github.com/dimaq12/resona-sky">Paper &amp; Data Repo (dimaq12/resona-sky)</a> · <a href="https://doi.org/10.5281/zenodo.20667850">CERN Zenodo Concept DOI 10.5281/zenodo.20667850</a> (v5.0.1 archive: <a href="https://doi.org/10.5281/zenodo.24734903">10.5281/zenodo.24734903</a>).</li>
+      <li><b>Planck PR3 CMB Protocol.</b> Official PR3 SMICA (no-SZ), NILC, and Commander maps plus HFI 100/143/217 GHz channels smoothed to a common 1° FWHM Gaussian beam at NSIDE = 256 (ℓ_max = 600) under the Planck common Galactic mask (~78% sky fraction). Masked pixels are filled by 500-iteration diffusive HEALPix inpainting prior to spherical-harmonic synthesis; simulation C_ℓ uses inpainted SMICA at ℓ &lt; 50 and full-sky SMICA at ℓ ≥ 50 (validated against f_sky-corrected pseudo-C_ℓ to 6% median agreement across ℓ = 2–200). Exactly 1,000 synthetic Gaussian universes undergo the identical beam, mask, and inpainting pipeline.</li>
+      <li><b>JWST Weak-Lensing &amp; Jet-Covariance Protocol.</b> Full MAST Level-3 NIRCam mosaics of SMACS J0723.3−7327 (F200W + F090W, 0.031″/px) analyzed via unweighted/Gaussian Bernstein–Jarvis adaptive moments, spatially varying 2nd-order polynomial PSF ellipticity subtraction across 210 stellar locus stars (residual e_PSF RMS = 0.039), responsivity calibration R = 1 − σ_e² = 0.830 (σ_e = 0.413), red-sequence member rejection, and FFT Kaiser–Squires inversion. Multi-scale rotation-invariant effective rank Φ_iso = (Tr C)² / Tr(C²) is computed from 20 AGC-normalized 1st- and 2nd-order Gaussian derivative jets pooled over circular R = 12 px windows.</li>
+      <li><b>Independent Verification.</b> All statistical tables, covariance matrices, Mahalanobis distances, and rank-uniformized Tippett look-elsewhere p-values were independently recomputed from the raw simulation tensors (spec27_blind_sims.npy, spec27_cmb_audit.json, spec27_smacs_wl_*.json, spec27_icecat1.json) and verified to match across two separate analysis pipelines.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">Observational audit compiled with resona 5.0.4 (December 2026). Archival data: NASA/ESA/CSA James Webb Space Telescope &amp; Hubble Space Telescope (MAST), ESA Planck Legacy Archive PR3 (IRSA), NASA Chandra &amp; Fermi-LAT (HEASARC/SIMBAD), and IceCube Neutrino Observatory (IceCat-1, Harvard Dataverse).</div></footer>
+
+<script>
+(function () {
+  // ── sigma ruler ─────────────────────────────────────────────────────────
+  const rows = [
+    { g: "JWST WL",  t: "SMACS 0723 mass map κ_E at BCG (20″ smoothing)", s: 10.4, lab: "10.4σ (11.1σ peak)", c: "--cyan" },
+    { g: "JWST WL",  t: "Tangential shear γ_t vs 174 random mosaic centers", s: 9.8, lab: "z = 9.8σ", c: "--cyan" },
+    { g: "JWST J×",  t: "Catalog-free F090W×F200W pixel tensor (12″, with B-mode)", s: 4.28, lab: "z = 4.3σ (syst.)", c: "--cyan", dim: true },
+    { g: "PLANCK",   t: "CMB Cold Spot: joint low rank + azimuthal symmetry", s: 4.16, lab: "z = −4.16 · 0/1598", c: "--amber" },
+    { g: "PLANCK",   t: "CMB Cold Spot: 4-metric Mahalanobis distance D²", s: 2.88, lab: "2.5–2.9σ (p = 0.002–0.006)", c: "--amber" },
+    { g: "PLANCK",   t: "All-sky blind scan: (45°, −30°) 2° ring after LEE", s: 2.12, lab: "2.1σ · p_LEE = 0.034", c: "--lime" },
+    { g: "ICECUBE",  t: "IceCat-1 high-energy neutrino pairs < 1° (null check)", s: 0.39, lab: "z = +0.39 · p = 0.39", c: "--mut" },
+    { g: "CHANDRA",  t: "X-ray AGN vs flux-matched HUDF galaxies (null check)", s: 0.91, lab: "0.9σ · AUC = 0.56, p = 0.36", c: "--mut" },
+  ];
+  const css = getComputedStyle(document.documentElement);
+  const col = v => css.getPropertyValue(v).trim();
+  const svg = document.getElementById("ruler"), NS = "http://www.w3.org/2000/svg";
+  const L = 440, R = 980, top = 26, rowH = 31, max = 11;
+  const X = s => L + (R - L) * Math.min(s, max) / max;
+  const el = (n, a, txt) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+  const H = top + rows.length * rowH + 20;
+  svg.setAttribute("viewBox", `0 0 1150 ${H}`);
+  [3, 5].forEach(s => el("rect", { x: X(s), y: top - 12, width: 1.5, height: rows.length * rowH + 6, fill: col("--line") }));
+  for (let s = 0; s <= max; s++) {
+    el("rect", { x: X(s) - .5, y: top - 12, width: 1, height: 5, fill: col("--mut") });
+    el("text", { x: X(s), y: top - 16, fill: col("--mut"), "font-size": 11, "text-anchor": "middle", "font-family": "IBM Plex Mono, monospace" }, s + "σ");
+  }
+  el("text", { x: X(3) - 4, y: H - 6, fill: col("--mut"), "font-size": 10.5, "text-anchor": "end", "font-family": "IBM Plex Sans, sans-serif" }, "3σ — evidence");
+  el("text", { x: X(5) + 4, y: H - 6, fill: col("--mut"), "font-size": 10.5, "font-family": "IBM Plex Sans, sans-serif" }, "5σ — discovery");
+  rows.forEach((r, i) => {
+    const y = top + i * rowH + 12, c = col(r.c);
+    el("text", { x: 0, y: y + 4, fill: col("--mut"), "font-size": 10.5, "font-family": "IBM Plex Mono, monospace", "letter-spacing": ".06em" }, r.g.toUpperCase());
+    const t = el("text", { x: 78, y: y + 4, fill: col("--fg"), "font-size": 12, "font-family": "IBM Plex Sans, sans-serif" }, r.t);
+    if (t.getComputedTextLength && t.getComputedTextLength() > L - 92) t.setAttribute("textLength", L - 92), t.setAttribute("lengthAdjust", "spacingAndGlyphs");
+    el("rect", { x: L, y: y - 4, width: X(r.s) - L, height: 8, rx: 4, fill: c, "fill-opacity": r.dim ? .45 : .9 });
+    el("circle", { cx: X(r.s), cy: y, r: 5.5, fill: c });
+    el("text", { x: X(r.s) + 10, y: y + 4, fill: c, "font-size": 12, "font-family": "IBM Plex Mono, monospace", stroke: col("--panel"), "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round" }, r.lab || (r.s.toFixed(1) + "σ"));
+  });
+
+  // ── before/after comparison ─────────────────────────────────────────────
+  const notes = {
+    cc: "JWST MIRI F770W — NGC 3324 ('Cosmic Cliffs'). Coherent PAH ionization ridges collapse local covariance to rank Φ₁ ≈ 2.7 (2,364× above the Marchenko–Pastur noise edge).",
+    smacs: "JWST NIRCam F200W — Galaxy cluster SMACS J0723.3−7327. Bright cluster members, lensed arcs, and the 6-fold hexagonal mirror diffraction cross of the foreground Gaia star are cleanly isolated.",
+    hst: "Hubble WFC3 F160W — Hubble Ultra Deep Field (19,761 NED objects in frame; rotated WCS footprint leaves zero-exposure black corners).",
+    phone: "Terrestrial Negative Control — Nighttime handheld smartphone frame (power lines and tree branches). The identical pipeline detects ordinary 1D edges and sensor demosaicing noise—zero lensing or cosmological structure.",
+  };
+  const layerName = { combo: "anisotropic structure", dark: "sub-background regions", pr: "effective rank map" };
+  const strip = document.getElementById("strip"), stage = document.getElementById("stage");
+  let field = "cc", layer = "combo";
+  function render() {
+    document.getElementById("imgBase").src = `img/${field}_base.jpg`;
+    document.getElementById("imgOver").src = `img/${field}_${layer}.jpg`;
+    document.getElementById("tagR").textContent = "resona: " + layerName[layer];
+    document.getElementById("fieldNote").textContent = notes[field];
+    strip.replaceChildren(...[1, 2, 3, 4, 5, 6].map(i => {
+      const im = new Image(); im.loading = "lazy"; im.src = `img/${field}_card${i}.jpg`;
+      im.alt = `Region ${i}: raw intensity, resona-cleaned reconstruction, leading eigenmode and eigenvalue spectrum`; im.onerror = () => im.remove(); return im;
+    }));
+  }
+  document.querySelectorAll("[data-field]").forEach(b => b.addEventListener("click", () => {
+    field = b.dataset.field; document.querySelectorAll("[data-field]").forEach(x => x.setAttribute("aria-pressed", x === b)); render();
+  }));
+  document.querySelectorAll("[data-layer]").forEach(b => b.addEventListener("click", () => {
+    layer = b.dataset.layer; document.querySelectorAll("[data-layer]").forEach(x => x.setAttribute("aria-pressed", x === b)); render();
+  }));
+  const cut = document.getElementById("cut");
+  const setCut = v => { stage.style.setProperty("--cut", v + "%"); cut.value = v; };
+  cut.addEventListener("input", () => setCut(cut.value));
+  const drag = e => { const r = stage.getBoundingClientRect(); setCut(Math.max(0, Math.min(100, Math.round((e.clientX - r.left) / r.width * 100)))); };
+  stage.addEventListener("pointerdown", e => { drag(e); stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", e => { if (e.buttons) drag(e); });
+  render();
+})();
+</script>
+</body>
+</html>

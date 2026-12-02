@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this repository, paper, or datasets, please cite it using the metadata below."
+title: "resona-sky: Matrix-Free Operator Spectroscopy of Astronomical Maps and Catalogs"
+authors:
+  - family-names: "Sierikov"
+    given-names: "Dmitry"
+    email: "dmitry.serikoff@gmail.com"
+url: "https://github.com/dimaq12/resona-sky"
+repository-code: "https://github.com/dimaq12/resona-sky"
+version: "1.0.0"
+license: "MIT"
