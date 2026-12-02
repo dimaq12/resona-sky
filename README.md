@@ -1,6 +1,9 @@
 # resona-sky — Matrix-Free Operator Spectroscopy Across Planck, JWST, Hubble, Chandra, and IceCube
 
-[![Engine: resona 5.0.4](https://img.shields.io/badge/engine-resona%205.0.4-blue)](https://pypi.org/project/resona/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24752277.svg)](https://doi.org/10.5281/zenodo.24752277)
+[![Preprint PDF](https://img.shields.io/badge/Preprint-ApJ%20PDF-b31b1b)](paper/resona_observational_audit_apj.pdf)
+[![Engine: resona 5.0.4](https://img.shields.io/badge/engine-resona%205.0.4-007ec6)](https://pypi.org/project/resona/)
+[![Observatories](https://img.shields.io/badge/data-Planck%20%C2%B7%20JWST%20%C2%B7%20HST%20%C2%B7%20Chandra%20%C2%B7%20IceCube-4b5563)](data/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Companion code, structured verification data, publication figures, and *Astrophysical Journal* (`AASTeX 6.3.1`) preprint source for:
@@ -86,13 +89,17 @@ pdflatex resona_observational_audit_apj
 
 ## Citation
 
-If you use this analysis, figures, or data, please cite:
+If you use this analysis, figures, or verification datasets, please cite:
 
 ```bibtex
-@misc{Sierikov2026ResonaSky,
+@dataset{Sierikov2026ResonaSky,
   author       = {Sierikov, Dmitry},
-  title        = {{Matrix-Free Operator Spectroscopy of Astronomical Maps and Catalogs}},
+  title        = {{resona-sky: Matrix-Free Operator Spectroscopy of Astronomical Maps and Catalogs}},
   year         = {2026},
-  howpublished = {\url{https://github.com/dimaq12/resona-sky}}
+  version      = {1.0.0},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.24752277},
+  url          = {https://doi.org/10.5281/zenodo.24752277}
 }
 ```
+*(Zenodo Concept DOI tracking all versions: [`10.5281/zenodo.24752276`](https://doi.org/10.5281/zenodo.24752276); underlying `resona` engine DOI: [`10.5281/zenodo.24735154`](https://doi.org/10.5281/zenodo.24735154).)*
