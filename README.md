@@ -36,7 +36,7 @@ resona-sky/
 ├── paper/
 │   ├── resona_observational_audit_apj.pdf   # Compiled two-column ApJ preprint (AASTeX 6.3.1)
 │   ├── resona_observational_audit_apj.tex   # LaTeX manuscript source
-│   ├── references.bib                       # Verified BibTeX bibliography (25 entries)
+│   ├── references.bib                       # Verified BibTeX bibliography (40 entries)
 │   └── figs/                                # Vector PDF figures (fig1..fig5.pdf)
 ├── docs/                                    # Interactive web edition ("Sky Through resona")
 │   ├── index.html                           # Self-contained HTML/SVG/JS visual showcase
@@ -96,10 +96,10 @@ If you use this analysis, figures, or verification datasets, please cite:
   author       = {Sierikov, Dmitry},
   title        = {{resona-sky: Matrix-Free Operator Spectroscopy of Astronomical Maps and Catalogs}},
   year         = {2026},
-  version      = {1.0.0},
+  version      = {1.0.1},
   publisher    = {Zenodo},
   doi          = {10.5281/zenodo.24752277},
   url          = {https://doi.org/10.5281/zenodo.24752277}
 }
 ```
-*(Zenodo Concept DOI tracking all versions: [`10.5281/zenodo.24752276`](https://doi.org/10.5281/zenodo.24752276); underlying `resona` engine DOI: [`10.5281/zenodo.24735154`](https://doi.org/10.5281/zenodo.24735154).)*
+*(Zenodo Concept DOI tracking all versions: [`10.5281/zenodo.24752276`](https://doi.org/10.5281/zenodo.24752276); underlying `resona` engine concept DOI: [`10.5281/zenodo.20667850`](https://doi.org/10.5281/zenodo.20667850), v5.0.2/v5.0.4 library archive: [`10.5281/zenodo.24735154`](https://doi.org/10.5281/zenodo.24735154), v5.1.0: [`10.5281/zenodo.24787174`](https://doi.org/10.5281/zenodo.24787174).)*
